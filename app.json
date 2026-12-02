@@ -11,7 +11,8 @@
       "ios",
       "web"
     ],
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#101011",
     "web": {
       "output": "static",
       "lang": "pt-PT"
@@ -19,9 +20,18 @@
     "plugins": [
       "expo-router",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Permite ao MoveUp Connect ler códigos QR de equipamento.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F8FAFC"
+          "backgroundColor": "#101011"
         }
       ]
     ],

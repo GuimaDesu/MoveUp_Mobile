@@ -1,39 +1,128 @@
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useDemoSession } from '@/features/session/demo-session';
+import { colors, ui } from '@/features/training/ui';
+
+const demoEmail = 'demo@moveup.test';
+const demoPassword = 'moveup-demo';
+
 export default function HomeScreen() {
+  const { signIn } = useDemoSession();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+
+  function enterDemo() {
+    setPassword('');
+    setShowPassword(false);
+    setError('');
+    signIn();
+  }
+
+  function submit() {
+    if (email.trim().toLowerCase() === demoEmail && password === demoPassword) {
+      enterDemo();
+      return;
+    }
+    setError('Confirma os dados da conta de teste ou abre a demonstração diretamente.');
+  }
+
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={styles.title}>
-          MoveUp Connect
-        </Text>
-        <Text style={styles.message}>Aplicação em desenvolvimento.</Text>
-      </ScrollView>
+    <SafeAreaView style={ui.screen}>
+      <View pointerEvents="none" style={styles.accent} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={ui.flex}>
+        <ScrollView contentContainerStyle={[ui.scroll, styles.scroll]} keyboardShouldPersistTaps="handled">
+          <View style={[ui.column, styles.content]}>
+            <View accessible accessibilityLabel="MoveUp. Sobe de nível.">
+              <Text style={styles.brand}>MOVE<Text style={ui.accentText}>UP</Text></Text>
+              <Text style={ui.muted}>Sobe de nível.</Text>
+            </View>
+
+            <View style={styles.hero}>
+              <Text accessibilityRole="header" style={styles.headline}>
+                O TEU TREINO,{'\n'}<Text style={ui.accentText}>NA PALMA DA MÃO.</Text>
+              </Text>
+              <Text style={ui.muted}>Experimenta o registo de treino com uma conta fictícia.</Text>
+            </View>
+
+            <View style={ui.group}>
+              <Text style={ui.label}>EMAIL DE TESTE</Text>
+              <TextInput
+                accessibilityLabel="Email de teste"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                placeholder={demoEmail}
+                placeholderTextColor={colors.muted}
+                style={ui.input}
+                value={email}
+                onChangeText={setEmail}
+              />
+            </View>
+
+            <View style={ui.group}>
+              <Text style={ui.label}>PALAVRA-PASSE DE TESTE</Text>
+              <View style={styles.passwordRow}>
+                <TextInput
+                  accessibilityLabel="Palavra-passe de teste"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  secureTextEntry={!showPassword}
+                  placeholder="••••••••"
+                  placeholderTextColor={colors.muted}
+                  returnKeyType="go"
+                  onSubmitEditing={submit}
+                  style={[ui.input, ui.flex]}
+                  value={password}
+                  onChangeText={setPassword}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
+                  onPress={() => setShowPassword(!showPassword)}
+                  style={styles.reveal}
+                >
+                  <Text style={ui.muted}>{showPassword ? 'Ocultar' : 'Mostrar'}</Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {error ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{error}</Text> : null}
+            <Pressable accessibilityRole="button" onPress={submit} style={ui.primaryButton}>
+              <Text style={ui.buttonText}>ENTRAR</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={enterDemo} style={ui.secondaryButton}>
+              <Text style={ui.buttonText}>Experimentar demonstração</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setEmail(demoEmail);
+                setPassword(demoPassword);
+                setError('');
+              }}
+              style={styles.fill}
+            >
+              <Text style={ui.muted}>Preencher com dados de teste</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  title: {
-    color: '#111827',
-    fontSize: 32,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  message: {
-    marginTop: 8,
-    color: '#475569',
-    fontSize: 16,
-    textAlign: 'center',
-  },
+  accent: { position: 'absolute', top: -110, right: -115, width: 290, height: 290, borderRadius: 145, backgroundColor: '#260F11' },
+  scroll: { justifyContent: 'center' },
+  content: { gap: 14 },
+  brand: { color: colors.text, fontSize: 52, fontWeight: '900', letterSpacing: -3 },
+  hero: { gap: 10, marginTop: 16, marginBottom: 8 },
+  headline: { color: colors.text, fontSize: 31, fontWeight: '900', letterSpacing: -0.7 },
+  passwordRow: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, alignItems: 'stretch' },
+  reveal: { minWidth: 76, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10 },
+  fill: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

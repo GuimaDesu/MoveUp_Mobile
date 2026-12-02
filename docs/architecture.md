@@ -2,7 +2,7 @@
 
 ## Base implementada
 
-O Expo Router inicia em `src/app/_layout.tsx`, que configura a navegação em pilha. A rota `/` apresenta o ecrã provisório definido em `src/app/index.tsx`. A aplicação funciona sem configuração de serviços e sem dados de clientes.
+O Expo Router configura as rotas protegidas em `src/app/_layout.tsx`. A rota `/` apresenta a entrada de demonstração e `/inicio` contém o painel, o treino, o leitor de QR, o catálogo e o perfil. As abas partilham a mesma rota e mantêm o estado enquanto a sessão de demonstração está aberta. A aplicação funciona sem configuração de serviços e sem dados de clientes.
 
 ## Organização prevista
 

@@ -2,9 +2,9 @@
 
 ## Validação da base
 
-Executar `npm ci`, `npm run typecheck`, `npm run lint`, `npm test --if-present` e `npx expo-doctor`. A integração contínua corre a instalação, a análise estática e os testes quando houver um script. A base atual ainda não inclui uma suíte automatizada.
+Executar `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` e `npx expo-doctor`. A integração contínua corre a instalação, a análise estática e os testes que verificam séries duplicadas, valores de treino, pesquisa e códigos de equipamento.
 
-Para o teste de abertura, iniciar o Metro, abrir a rota inicial no Expo Go compatível com o SDK 58 e verificar o título, a mensagem, as áreas seguras e a ausência de erros no Metro e no ecrã. Repetir em Android e iOS com ecrãs pequenos, texto ampliado e leitor de ecrã. Registar modelo, versão do sistema, tipo de compilação e resultado.
+Para o teste em dispositivo, iniciar o Metro e abrir a app no Expo Go compatível com o SDK 58. Entrar na demonstração, deslizar entre abas, registar uma série, ler um código QR de teste e terminar sessão pelo perfil. Repetir em Android e iOS com ecrãs pequenos, texto ampliado e leitor de ecrã. Registar modelo, versão do sistema, tipo de compilação e resultado.
 
 ## Cobertura prevista
 

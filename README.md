@@ -9,7 +9,7 @@ O responsável do ginásio identificou que os clientes passam demasiado tempo ao
 
 ## Estado atual
 
-A versão de desenvolvimento **0.1.0** apresenta um ecrã provisório com a identificação MoveUp Connect. Utiliza React Native, Expo SDK 58, TypeScript em modo estrito, Expo Router e Hermes no ambiente nativo. O Git e o GitHub suportam o controlo de versões e a colaboração. As funcionalidades de treino, a ligação ao Firebase e as compilações de distribuição estão previstas para fases posteriores.
+A versão de desenvolvimento **0.1.0** inclui uma demonstração de entrada, painel, registo de séries, catálogo de exercícios e identificação de equipamento por QR. A sessão e os registos de demonstração ficam em memória. A ligação ao Firebase e as compilações de distribuição estão previstas para fases posteriores. O projeto usa React Native, Expo SDK 58, TypeScript em modo estrito, Expo Router e Hermes no ambiente nativo.
 
 ## Instalação e execução
 
@@ -24,15 +24,17 @@ npm start
 
 Liga o telemóvel e o computador à mesma rede local e lê o código QR com o Expo Go no Android ou com a Câmara no iOS. Se a rede local impedir a ligação, usa `npm start -- --tunnel` com acesso à Internet. O [guia de desenvolvimento](docs/development.md) inclui emuladores, simuladores e o processo previsto de compilação.
 
+No PowerShell do Windows, se a política de execução bloquear `npm.ps1`, usa `npm.cmd ci` e `npm.cmd start`.
+
 As compilações independentes de Android e iOS serão feitas com EAS Build após aprovação dos identificadores, da conta e da assinatura. A versão final será instalável sem Expo Go.
 
 ## Arquitetura e próximos marcos
 
-- `src/app/` contém as rotas e o layout do Expo Router. Os módulos de negócio serão adicionados à medida que as funcionalidades forem desenvolvidas.
+- `src/app/` contém as rotas e o layout do Expo Router. `src/features/` contém a sessão, o painel e os fluxos de treino.
 - `docs/` descreve a [arquitetura](docs/architecture.md), o [desenvolvimento](docs/development.md), os [testes](docs/testing.md), a [segurança](docs/security.md) e o [roadmap](docs/roadmap.md).
 - `.github/` contém a validação automática e os modelos de colaboração.
 
-A primeira entrega funcional prevê autenticação, recuperação de palavra-passe, perfil e painel personalizado, seguidos dos planos atribuídos, biblioteca de exercícios e demonstrações. O registo de séries, repetições e cargas, temporizador, histórico e evolução completam o fluxo de treino. O roadmap inclui consulta e registo offline com SQLite, sincronização automática, informação sobre serviços do ginásio e notificações com Expo Notifications. A integração remota prevê Firebase Authentication, Cloud Firestore e Firebase Storage.
+A primeira entrega com contas reais prevê autenticação, recuperação de palavra-passe e planos de treino atribuídos. O roadmap inclui histórico e evolução, consulta e registo offline com SQLite, sincronização automática, informação sobre serviços do ginásio e notificações com Expo Notifications. A integração remota prevê Firebase Authentication, Cloud Firestore e Firebase Storage.
 
 ## Segurança e contribuição
 
