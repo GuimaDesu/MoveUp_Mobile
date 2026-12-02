@@ -1,13 +1,19 @@
-import { useImperativeHandle, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useImperativeHandle, useMemo, useRef } from 'react';
+import { Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
 import PagerView from 'react-native-pager-view';
 
 import { colors, ui } from '@/features/training/ui';
 
 import { mainTabs, type PagerProps } from './main-tabs';
 
-export function MainPager({ ref, activeIndex, pages, onSelect }: PagerProps) {
+const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
+
+export function MainPager({ ref, activeIndex, pages, onSelect, scrollPosition, scrollOffset }: PagerProps) {
   const pager = useRef<PagerView>(null);
+  const onPageScroll = useMemo(() => Animated.event(
+    [{ nativeEvent: { position: scrollPosition, offset: scrollOffset } }],
+    { useNativeDriver: true },
+  ), [scrollPosition, scrollOffset]);
 
   useImperativeHandle(ref, () => ({
     goTo(index, animated) {
@@ -17,13 +23,16 @@ export function MainPager({ ref, activeIndex, pages, onSelect }: PagerProps) {
   }), []);
 
   return (
-    <PagerView
+    <AnimatedPagerView
       ref={pager}
       style={ui.screen}
       initialPage={0}
       offscreenPageLimit={mainTabs.length - 1}
       overScrollMode="never"
-      keyboardDismissMode="on-drag"
+      onPageScroll={onPageScroll}
+      onPageScrollStateChanged={({ nativeEvent: { pageScrollState } }) => {
+        if (Platform.OS === 'android' && pageScrollState === 'dragging') Keyboard.dismiss();
+      }}
       onPageSelected={({ nativeEvent }) => onSelect(nativeEvent.position)}
     >
       {mainTabs.map(({ id }, index) => (
@@ -37,7 +46,7 @@ export function MainPager({ ref, activeIndex, pages, onSelect }: PagerProps) {
           {pages[id]}
         </View>
       ))}
-    </PagerView>
+    </AnimatedPagerView>
   );
 }
 

@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import type { Animated } from 'react-native';
 
 export const mainTabs = [
   { id: 'inicio', title: 'Início', icon: '⌂' },
@@ -18,5 +19,7 @@ export type PagerProps = {
   ref: Ref<PagerHandle>;
   activeIndex: number;
   onSelect: (index: number) => void;
+  scrollPosition: Animated.Value;
+  scrollOffset: Animated.Value;
   pages: Record<MainTab, ReactNode>;
 };
