@@ -1,7 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useDemoSession } from '@/features/session/demo-session';
+import { classDateTime, getAvailabilityStatus, localDateKey } from '@/features/classes/class-schedule';
+import { useClassSchedule } from '@/features/classes/class-schedule-context';
 import { colors, ui } from '@/features/training/ui';
 import { workout } from '@/features/training/workout';
 
@@ -13,16 +15,19 @@ import {
   DashboardSection,
   DemoTag,
   EvolutionChart,
-  GoalProgress,
   MetricCard,
+  PersonalObjectives,
 } from './dashboard-widgets';
+import { DashboardNotifications } from './dashboard-notifications';
 
-export function DashboardScreen({ openSettings, openTracking, openTraining }: {
+export function DashboardScreen({ openSettings, openTraining, openClasses }: {
   openSettings: () => void;
-  openTracking: () => void;
   openTraining: (exerciseId?: string) => void;
+  openClasses: () => void;
 }) {
   const { sets } = useDemoSession();
+  const { classes, enrolledClassIds } = useClassSchedule();
+  const [notificationsVisible, setNotificationsVisible] = useState(false);
   const now = useMemo(() => new Date(), []);
   const nextExercise = workout.exercises.find(
     (exercise) => sets.filter((entry) => entry.exerciseId === exercise.id).length < exercise.target,
@@ -33,7 +38,16 @@ export function DashboardScreen({ openSettings, openTracking, openTraining }: {
   const activityPercent = Math.min(sets.length / workout.exercises.reduce((total, exercise) => total + exercise.target, 0), 1);
   const dayLabel = (daysFromToday: number) => getRelativeDayLabel(daysFromToday, now);
   const noticeCount: number = 2;
-  const nextClass = demoDashboard.classes.reservation;
+  const todayKey = localDateKey(now);
+  const nextClass = classes.filter((session) => enrolledClassIds.includes(session.id) && classDateTime(session, session.startTime) > now)
+    .sort((left, right) => classDateTime(left, left.startTime).getTime() - classDateTime(right, right.startTime).getTime())[0];
+  const currentClass = classes.find((session) => session.date === todayKey && getAvailabilityStatus(session, enrolledClassIds.includes(session.id), now) === 'in-progress');
+  const recommendedClass = classes.find((session) => getAvailabilityStatus(session, enrolledClassIds.includes(session.id), now) === 'available');
+  const nextClassOffset = nextClass ? Math.max(0, Math.round((dateFromClass(nextClass.date).getTime() - dateFromClass(todayKey).getTime()) / 86_400_000)) : 0;
+  const commitments = [
+    ...demoDashboard.commitments,
+    ...(nextClass ? [{ id: nextClass.id, kind: 'Aula inscrita', name: nextClass.activity, daysFromToday: nextClassOffset, time: nextClass.startTime }] : []),
+  ];
 
   return (
     <View style={ui.screen}>
@@ -49,7 +63,7 @@ export function DashboardScreen({ openSettings, openTracking, openTraining }: {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Ver avisos do ginásio. ${noticeCount} avisos de demonstração.`}
-                  onPress={openTracking}
+                  onPress={() => setNotificationsVisible(true)}
                   style={styles.noticeButton}
                 >
                   <View accessible={false} style={styles.bell}>
@@ -75,8 +89,8 @@ export function DashboardScreen({ openSettings, openTracking, openTraining }: {
                   <View style={styles.nextClassAccent} />
                   <View style={ui.flex}>
                     <Text style={styles.nextClassLabel}>PRÓXIMA AULA MARCADA</Text>
-                    <Text style={styles.nextClassName}>{nextClass.name}</Text>
-                    <Text style={styles.nextClassDetail}>{dayLabel(nextClass.daysFromToday)} · {nextClass.startTime}</Text>
+                    <Text style={styles.nextClassName}>{nextClass.activity}</Text>
+                    <Text style={styles.nextClassDetail}>{dayLabel(nextClassOffset)} · {nextClass.startTime}</Text>
                   </View>
                 </View>
               ) : (
@@ -105,7 +119,6 @@ export function DashboardScreen({ openSettings, openTracking, openTraining }: {
                     <MetricCard label="Faltas a aulas" value={String(demoDashboard.activity.classesMissed)} detail="descanso não conta" />
                   </View>
                 </View>
-                <GoalProgress current={demoDashboard.activity.workouts} goal={demoDashboard.activity.weeklyGoal} />
                 <View style={styles.divider} />
                 <ActivityCalendar days={demoDashboard.activity.week} />
               </View>
@@ -113,6 +126,13 @@ export function DashboardScreen({ openSettings, openTracking, openTraining }: {
           </DashboardEntrance>
 
           <DashboardEntrance order={3}>
+            <View>
+              <DashboardSection title="Os teus objetivos" trailing="2 em curso" />
+              <PersonalObjectives />
+            </View>
+          </DashboardEntrance>
+
+          <DashboardEntrance order={4}>
             <View>
               <DashboardSection title="Evolução pessoal" trailing="Últimas semanas" />
               <EvolutionChart
@@ -127,57 +147,48 @@ export function DashboardScreen({ openSettings, openTracking, openTraining }: {
             </View>
           </DashboardEntrance>
 
-          <DashboardEntrance order={4}>
+          <DashboardEntrance order={5}>
             <View>
               <DashboardSection title="Aulas e inscrições" />
               <View style={styles.classPanel}>
                 <View style={styles.liveClass}>
                   <View style={styles.classStatusRow}>
-                    <View style={styles.liveDot} />
-                    <Text style={styles.liveLabel}>A DECORRER AGORA</Text>
+                    <View style={[styles.liveDot, !currentClass && styles.notLiveDot]} />
+                    <Text style={styles.liveLabel}>{currentClass ? 'A DECORRER AGORA' : 'HORÁRIO DO GINÁSIO'}</Text>
                   </View>
                   <View style={styles.liveClassDetails}>
-                    <Text style={styles.classTitle}>{demoDashboard.classes.current.name}</Text>
-                    <Text style={styles.cardSupporting}>{demoDashboard.classes.current.room} · termina às {formatTimeAfter(now, demoDashboard.classes.current.minutesRemaining)}</Text>
+                    <Text style={styles.classTitle}>{currentClass?.activity ?? `${classes.filter((session) => session.date === todayKey).length} aulas hoje`}</Text>
+                    <Text style={styles.cardSupporting}>{currentClass ? `${currentClass.startTime} · ${currentClass.durationMinutes} minutos` : 'Consulta horários e vagas disponíveis.'}</Text>
                   </View>
                 </View>
                 <View style={styles.classInfoRow}>
                   <View style={ui.flex}>
                     <Text style={styles.classEyebrow}>AULA RESERVADA</Text>
-                    <Text style={styles.classTitle}>{demoDashboard.classes.reservation.name}</Text>
-                    <Text style={styles.cardSupporting}>{dayLabel(demoDashboard.classes.reservation.daysFromToday)} · {demoDashboard.classes.reservation.startTime}</Text>
+                    <Text style={styles.classTitle}>{nextClass?.activity ?? 'Ainda sem inscrições'}</Text>
+                    <Text style={styles.cardSupporting}>{nextClass ? `${dayLabel(nextClassOffset)} · ${nextClass.startTime}` : 'Escolhe uma aula no separador Aulas.'}</Text>
                   </View>
-                  <View style={styles.classDetailRight}>
-                    <Text style={styles.deadlineLabel}>CANCELAR ATÉ</Text>
-                    <Text style={styles.deadlineValue}>{demoDashboard.classes.reservation.cancelUntil}</Text>
-                  </View>
+                  <Text style={styles.classEyebrow}>{nextClass ? 'INSCRITO' : ''}</Text>
                 </View>
                 <View style={styles.classInfoRow}>
                   <View style={ui.flex}>
-                    <Text style={styles.classEyebrow}>SUGESTÃO · {demoDashboard.classes.recommendation.availableSpots} VAGAS</Text>
-                    <Text style={styles.classTitle}>{demoDashboard.classes.recommendation.name}</Text>
-                    <Text style={styles.cardSupporting}>{dayLabel(demoDashboard.classes.recommendation.daysFromToday)} · {demoDashboard.classes.recommendation.startTime}</Text>
+                    <Text style={styles.classEyebrow}>{recommendedClass ? `SUGESTÃO · ${recommendedClass.capacity - recommendedClass.participants} VAGAS` : 'AULAS'}</Text>
+                    <Text style={styles.classTitle}>{recommendedClass?.activity ?? 'Consulta o horário completo'}</Text>
+                    <Text style={styles.cardSupporting}>{recommendedClass ? `${recommendedClass.startTime} · ${recommendedClass.durationMinutes} minutos` : 'Vê a disponibilidade nos próximos dias.'}</Text>
                   </View>
-                  <Text style={styles.recommendationNote}>{demoDashboard.classes.recommendation.reason}</Text>
-                </View>
-                <View style={styles.enrollmentNotice}>
-                  <Text style={styles.enrollmentFlag}>PRAZO</Text>
-                  <Text style={styles.enrollmentText}>
-                    Inscrições para {demoDashboard.classes.closingEnrollment.name} terminam hoje às {demoDashboard.classes.closingEnrollment.closesAt}.
-                  </Text>
+                  <Pressable onPress={openClasses} style={styles.trainingButton}><Text style={styles.trainingButtonText}>Ver aulas</Text></Pressable>
                 </View>
               </View>
             </View>
           </DashboardEntrance>
 
-          <DashboardEntrance order={5}>
+          <DashboardEntrance order={6}>
             <View>
-              <DashboardSection title="Próximos compromissos" trailing={`${demoDashboard.commitments.length} agendados`} />
-              <CommitmentList items={demoDashboard.commitments} dayLabel={dayLabel} />
+              <DashboardSection title="Próximos compromissos" trailing={`${commitments.length} agendados`} />
+              <CommitmentList items={commitments} dayLabel={dayLabel} />
             </View>
           </DashboardEntrance>
 
-          <DashboardEntrance order={5}>
+          <DashboardEntrance order={7}>
             <View style={styles.trainingCard}>
               <View style={styles.trainingTopline}>
                 <Text style={styles.trainingEyebrow}>TREINO</Text>
@@ -202,16 +213,17 @@ export function DashboardScreen({ openSettings, openTracking, openTraining }: {
             </View>
           </DashboardEntrance>
 
-          <Text style={styles.disclaimer}>Os dados de atividade, aulas, evolução e compromissos são fictícios. A área de inscrições, notificações e histórico ainda não está disponível.</Text>
+          <Text style={styles.disclaimer}>Os dados de atividade, aulas, notificações, objetivos e compromissos são fictícios. As áreas de inscrições e histórico ainda não estão disponíveis.</Text>
         </View>
       </ScrollView>
+      <DashboardNotifications visible={notificationsVisible} onClose={() => setNotificationsVisible(false)} />
     </View>
   );
 }
 
-function formatTimeAfter(now: Date, minutes: number): string {
-  const end = new Date(now.getTime() + minutes * 60_000);
-  return new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit' }).format(end);
+function dateFromClass(dateKey: string): Date {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(year, month - 1, day);
 }
 
 const styles = StyleSheet.create({
@@ -250,6 +262,7 @@ const styles = StyleSheet.create({
   liveClass: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   classStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 104 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
+  notLiveDot: { backgroundColor: colors.muted },
   liveLabel: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.45 },
   liveClassDetails: { flex: 1, alignItems: 'flex-end' },
   classInfoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },

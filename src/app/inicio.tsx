@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MainNavigation } from '@/components/main-navigation';
 import { useReducedMotion } from '@/components/motion';
 import { DashboardScreen } from '@/features/main/dashboard';
-import { ExerciseCatalogScreen } from '@/features/main/exercise-catalog';
+import { ClassesScreen } from '@/features/classes/classes-screen';
 import { MainPager } from '@/features/main/main-pager';
 import { mainTabs, type MainTab, type PagerHandle } from '@/features/main/main-tabs';
 import { ScannerScreen } from '@/features/main/scanner';
@@ -61,7 +61,7 @@ export default function MainScreen() {
         pages={{
           inicio: <DashboardScreen
             openSettings={() => goTo('definicoes')}
-            openTracking={() => goTo('acompanhamento')}
+            openClasses={() => goTo('aulas')}
             openTraining={(id) => {
               setExerciseId(id);
               setTrainingMode(true);
@@ -74,8 +74,8 @@ export default function MainScreen() {
             onSelectExercise={setExerciseId}
             onHome={() => { setTrainingMode(false); goTo('acompanhamento'); }}
           /> : <TrackingScreen onOpenTraining={() => { setTrainingMode(true); setExerciseId(undefined); }} />,
-          scanner: <ScannerScreen active={active === 'scanner'} onBack={() => goTo('exercicios')} />,
-          exercicios: <ExerciseCatalogScreen openScanner={() => goTo('scanner')} />,
+          scanner: <ScannerScreen active={active === 'scanner'} onBack={() => goTo('aulas')} />,
+          aulas: <ClassesScreen />,
           definicoes: <SettingsScreen onHome={() => goTo('inicio')} />,
         }}
       />

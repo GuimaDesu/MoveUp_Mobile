@@ -1,28 +1,27 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { classDateTime, dateFromKey, localDateKey } from '@/features/classes/class-schedule';
+import { useClassSchedule } from '@/features/classes/class-schedule-context';
 import { colors, ui } from '@/features/training/ui';
 
-const sections = ['Mensagens', 'Notificações', 'Calendário', 'Nutrição', 'Objetivos'] as const;
+const sections = ['Mensagens', 'Calendário', 'Nutrição'] as const;
 type Section = (typeof sections)[number];
-
-const notifications = [
-  { type: 'Ginásio', title: 'Horário especial no sábado', body: 'O ginásio encerra às 18:00. Planeia o teu treino com antecedência.', date: 'Hoje · 09:14', unread: true },
-  { type: 'Personal trainer', title: 'Plano semanal atualizado', body: 'A Inês partilhou uma nota sobre a tua próxima sessão.', date: 'Hoje · 08:42', unread: true },
-  { type: 'Inscrições', title: 'Workshop de mobilidade', body: 'As inscrições de demonstração terminam hoje às 17:00.', date: 'Ontem', unread: false },
-  { type: 'Nutrição', title: 'Consulta de acompanhamento', body: 'Lembrete: tens uma consulta esta semana.', date: 'Ontem', unread: false },
-];
 
 export function TrackingScreen({ onOpenTraining }: { onOpenTraining: () => void }) {
   const [section, setSection] = useState<Section>('Mensagens');
   const [monthOffset, setMonthOffset] = useState(0);
+  const { classes, enrolledClassIds, notices, dismissNotice } = useClassSchedule();
+  const now = new Date();
   const month = new Date();
   month.setDate(1);
   month.setMonth(month.getMonth() + monthOffset);
   const monthLabel = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(month);
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const mondayOffset = (month.getDay() + 6) % 7;
-  const unread = notifications.filter((item) => item.unread).length;
+  const classDayKeys = new Set(classes.map((item) => item.date));
+  const upcomingClasses = classes.filter((item) => enrolledClassIds.includes(item.id) && classDateTime(item, item.startTime) > now)
+    .sort((left, right) => classDateTime(left, left.startTime).getTime() - classDateTime(right, right.startTime).getTime());
 
   return (
     <View style={ui.screen}>
@@ -30,32 +29,34 @@ export function TrackingScreen({ onOpenTraining }: { onOpenTraining: () => void 
         <View style={styles.header}>
           
           <Text accessibilityRole="header" style={styles.title}>Pessoal</Text>
-          <Text style={styles.subtitle}>Mensagens, agenda e acompanhamento.</Text>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
           {sections.map((item) => <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: item === section }} onPress={() => setSection(item)} style={[styles.tab, section === item && styles.tabSelected]}><Text style={[styles.tabText, section === item && styles.tabTextSelected]}>{item}</Text>{item === 'Mensagens' && <Text style={styles.unreadCount}>1</Text>}</Pressable>)}
         </ScrollView>
-        {section === 'Notificações' && <>
-          <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Central de notificações</Text><Text style={styles.muted}>{unread} por ler · mensagens, avisos e lembretes do ginásio.</Text></View>
-          <Heading title="Hoje" trailing="2 por ler" />
-          <View style={styles.list}>{notifications.slice(0, 2).map((item) => <NotificationRow key={item.title} item={item} />)}</View>
-          <Heading title="Anteriores" />
-          <View style={styles.list}>{notifications.slice(2).map((item) => <NotificationRow key={item.title} item={item} />)}</View>
-          <DemoNote text="As notificações são demonstrativas e não são sincronizadas com o ginásio." />
-        </>}
         {section === 'Mensagens' && <>
           <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Conversas</Text></View>
           <View style={styles.conversationList}>
             <Conversation initials="IC" name="Inês Carvalho" role="Personal trainer" preview="Atualizei o teu plano para esta semana." time="09:14" unread />
             <Conversation initials="MC" name="Marta Costa" role="Nutricionista" preview="A tua próxima avaliação está agendada." time="Ontem" />
-          </View>          <Heading title="Comunicados da equipa" />
+          </View>
+          <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Avisos de vagas</Text></View>
+          {notices.length ? notices.map((notice) => (
+            <View key={notice.id} style={styles.notice}>
+              <Text style={styles.kind}>DEMONSTRAÇÃO · VAGA DISPONÍVEL</Text>
+              <Text style={styles.rowTitle}>{notice.className}</Text>
+              <Text style={styles.muted}>Foi libertada uma vaga. Não fizemos uma reserva automática.</Text>
+              <Pressable accessibilityRole="button" onPress={() => dismissNotice(notice.id)} style={styles.secondaryAction}><Text style={styles.secondaryText}>Dispensar aviso</Text></Pressable>
+            </View>
+          )) : <Text style={styles.muted}>Os avisos de vagas aparecerão aqui.</Text>}
+          <Heading title="Comunicados da equipa" />
           <View style={styles.notice}><Text style={styles.kind}>INÊS CARVALHO · ONTEM</Text><Text style={styles.rowTitle}>Pequena nota para a próxima sessão</Text><Text style={styles.muted}>Vamos rever a técnica e ajustar as cargas em conjunto.</Text></View>
           <DemoNote text="As conversas são demonstrativas. O envio de mensagens ainda não está disponível." />
         </>}
         {section === 'Calendário' && <>
-          <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Calendário pessoal</Text><Text style={styles.muted}>Treinos, aulas, consultas e dias de descanso.</Text></View>
-          <View style={styles.calendar}><View style={styles.monthRow}><Pressable accessibilityLabel="Mês anterior" onPress={() => setMonthOffset((value) => value - 1)} style={styles.monthButton}><Text style={styles.monthArrow}>‹</Text></Pressable><Text style={styles.monthTitle}>{monthLabel}</Text><Pressable accessibilityLabel="Próximo mês" onPress={() => setMonthOffset((value) => value + 1)} style={styles.monthButton}><Text style={styles.monthArrow}>›</Text></Pressable></View><View style={styles.week}>{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((day, i) => <Text key={`${day}-${i}`} style={styles.weekday}>{day}</Text>)}</View><View style={styles.days}>{Array.from({ length: Math.ceil((mondayOffset + daysInMonth) / 7) * 7 }, (_, i) => { const date = i - mondayOffset + 1; const active = [4, 8, 11, 15, 19, 22, 26, 29].includes(date); const today = date === new Date().getDate() && monthOffset === 0; return <View key={i} style={styles.dayCell}>{date > 0 && date <= daysInMonth ? <View style={[styles.dayNumber, today && styles.today, active && styles.eventDay]}><Text style={[styles.dayText, today && styles.todayText]}>{date}</Text></View> : null}{active && <View style={styles.dayDot} />}</View>; })}</View><View style={styles.legend}><Legend color={colors.accent} label="Treino / sessão" /><Legend color="#E6B766" label="Consulta" /><Legend color="#69707A" label="Descanso" /></View></View>
-          <Heading title="Próximos dias" /><View style={styles.list}><EventRow day="Qui, 11" time="09:00" title="Sessão com a Inês" type="Personal trainer" /><EventRow day="Sex, 12" time="12:30" title="Consulta de acompanhamento" type="Nutrição" /><EventRow day="Sáb, 13" time="18:30" title="Spinning" type="Aula reservada" /></View>
+          <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Calendário pessoal</Text></View>
+          <View style={styles.calendar}><View style={styles.monthRow}><Pressable accessibilityLabel="Mês anterior" onPress={() => setMonthOffset((value) => value - 1)} style={styles.monthButton}><Text style={styles.monthArrow}>‹</Text></Pressable><Text style={styles.monthTitle}>{monthLabel}</Text><Pressable accessibilityLabel="Próximo mês" onPress={() => setMonthOffset((value) => value + 1)} style={styles.monthButton}><Text style={styles.monthArrow}>›</Text></Pressable></View><View style={styles.week}>{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((day, i) => <Text key={`${day}-${i}`} style={styles.weekday}>{day}</Text>)}</View><View style={styles.days}>{Array.from({ length: Math.ceil((mondayOffset + daysInMonth) / 7) * 7 }, (_, i) => { const date = i - mondayOffset + 1; const key = date > 0 && date <= daysInMonth ? localDateKey(new Date(month.getFullYear(), month.getMonth(), date)) : ''; const active = key !== '' && classDayKeys.has(key); const today = date === new Date().getDate() && monthOffset === 0; return <View key={i} style={styles.dayCell}>{date > 0 && date <= daysInMonth ? <View style={[styles.dayNumber, today && styles.today, active && styles.eventDay]}><Text style={[styles.dayText, today && styles.todayText]}>{date}</Text></View> : null}{active && <View style={styles.dayDot} />}</View>; })}</View><View style={styles.legend}><Legend color={colors.accent} label="Treino / sessão" /><Legend color="#E6B766" label="Consulta" /><Legend color="#69707A" label="Descanso" /></View></View>
+          <Heading title="Próximas aulas reservadas" />
+          {upcomingClasses.length ? <View style={styles.list}>{upcomingClasses.slice(0, 4).map((item) => <EventRow key={item.id} day={dateFromKey(item.date).toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric' })} time={item.startTime} title={item.activity} type="Inscrição confirmada · demonstração" />)}</View> : <Text style={styles.muted}>Ainda não tens aulas reservadas.</Text>}
           <DemoNote text="Marcações, presenças e histórico apresentados como dados fictícios." />
         </>}
         {section === 'Nutrição' && <>
@@ -64,13 +65,6 @@ export function TrackingScreen({ onOpenTraining }: { onOpenTraining: () => void 
           <Heading title="Evolução do peso" trailing="Últimos 5 registos" /><View style={styles.chart}><View style={styles.chartMeta}><Text style={styles.chartValue}>68,4 <Text style={styles.chartUnit}>kg</Text></Text><Text style={styles.change}>−0,8 kg</Text></View><View style={styles.chartArea}>{[52, 65, 60, 78, 70].map((height, i) => <View key={i} style={styles.barColumn}><View style={[styles.bar, { height: `${height}%` }]} /><Text style={styles.barLabel}>{['Ago', 'Set', 'Out', 'Nov', 'Dez'][i]}</Text></View>)}</View><Text style={styles.muted}>Registos de demonstração · sem interpretação automática.</Text></View>
           <Pressable style={styles.secondaryAction} onPress={() => setSection('Mensagens')}><Text style={styles.secondaryText}>Contactar a nutricionista  ›</Text></Pressable><DemoNote text="Sem recomendações clínicas ou nutricionais automáticas." />
         </>}
-        {section === 'Objetivos' && <>
-          <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Objetivos e conquistas</Text><Text style={styles.muted}>Metas definidas por ti ou pela equipa.</Text></View>
-          <View style={styles.goalCard}><View style={styles.goalTop}><Text style={styles.kind}>OBJETIVO DE TREINO</Text><Text style={styles.goalValue}>3/4</Text></View><Text style={styles.planTitle}>Treinar quatro vezes esta semana</Text><Progress value={0.75} /><Text style={styles.muted}>Falta 1 treino para completar o objetivo.</Text></View>
-          <View style={styles.goalCard}><View style={styles.goalTop}><Text style={styles.kind}>OBJETIVO DE BEM-ESTAR</Text><Text style={styles.goalValue}>5/7</Text></View><Text style={styles.planTitle}>Manter a consistência</Text><Progress value={5 / 7} /><Text style={styles.muted}>5 dias ativos esta semana.</Text></View>
-          <Heading title="Conquistas" trailing="2 desbloqueadas" /><View style={styles.achievementRow}><View style={styles.achievementIcon}><Text>✦</Text></View><View style={ui.flex}><Text style={styles.rowTitle}>Primeira semana</Text><Text style={styles.muted}>Completaste o teu primeiro objetivo semanal.</Text></View><Text style={styles.unlocked}>✓</Text></View><View style={styles.achievementRow}><View style={styles.achievementIcon}><Text>↗</Text></View><View style={ui.flex}><Text style={styles.rowTitle}>Sempre em movimento</Text><Text style={styles.muted}>Treinaste em três dias diferentes.</Text></View><Text style={styles.unlocked}>✓</Text></View>
-          <Pressable style={styles.secondaryAction}><Text style={styles.secondaryText}>Explorar desafios do ginásio  ›</Text></Pressable><DemoNote text="Prémios e desafios disponíveis apenas como pré-visualização." />
-        </>}
         {section !== 'Mensagens' && <Pressable accessibilityRole="button" onPress={onOpenTraining} style={styles.trainingLink}><View style={ui.flex}><Text style={styles.kind}>TREINO</Text><Text style={styles.rowTitle}>Abrir o teu plano de treino</Text><Text style={styles.muted}>Regista séries e acompanha a sessão.</Text></View><Text style={styles.arrow}>›</Text></Pressable>}
       </ScrollView>
     </View>
@@ -78,7 +72,6 @@ export function TrackingScreen({ onOpenTraining }: { onOpenTraining: () => void 
 }
 
 function Heading({ title, trailing, onPress }: { title: string; trailing?: string; onPress?: () => void }) { return <View style={styles.heading}><Text accessibilityRole="header" style={styles.headingTitle}>{title}</Text>{trailing && <Pressable disabled={!onPress} onPress={onPress}><Text style={styles.headingTrailing}>{trailing}</Text></Pressable>}</View>; }
-function NotificationRow({ item }: { item: (typeof notifications)[number] }) { return <View style={styles.notification}>{item.unread ? <View style={styles.unreadDot} /> : <View style={styles.readDot} />}<View style={ui.flex}><View style={styles.notificationMeta}><Text style={styles.kind}>{item.type.toUpperCase()}</Text><Text style={styles.mutedSmall}>{item.date}</Text></View><Text style={styles.rowTitle}>{item.title}</Text><Text style={styles.muted}>{item.body}</Text></View></View>; }
 function Conversation({ initials, name, role, preview, time, unread = false }: { initials: string; name: string; role: string; preview: string; time: string; unread?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${role}. ${preview}`} style={styles.conversation}>
@@ -98,7 +91,6 @@ function Conversation({ initials, name, role, preview, time, unread = false }: {
 }
 function EventRow({ day, time, title, type }: { day: string; time: string; title: string; type: string }) { return <View style={styles.eventRow}><View style={styles.eventDate}><Text style={styles.eventDayLabel}>{day}</Text><Text style={styles.mutedSmall}>{time}</Text></View><View style={styles.eventMarker} /><View style={ui.flex}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.muted}>{type}</Text></View></View>; }
 function Legend({ color, label }: { color: string; label: string }) { return <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: color }]} /><Text style={styles.mutedSmall}>{label}</Text></View>; }
-function Progress({ value }: { value: number }) { return <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 1, now: value }} style={styles.progress}><View style={[styles.progressFill, { width: `${value * 100}%` }]} /></View>; }
 function DemoNote({ text }: { text: string }) { return <Text style={styles.demoNote}>ⓘ  {text}</Text>; }
 
 const styles = StyleSheet.create({

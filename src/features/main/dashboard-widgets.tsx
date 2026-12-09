@@ -45,17 +45,60 @@ export function MetricCard({ label, value, detail, accent = false }: { label: st
   );
 }
 
-export function GoalProgress({ current, goal }: { current: number; goal: number }) {
-  const progress = goal > 0 ? Math.min(current / goal, 1) : 0;
+export function PersonalObjectives() {
   return (
-    <View style={styles.goal}>
-      <View style={styles.sectionHeading}>
-        <Text style={styles.body}>Objetivo semanal</Text>
-        <Text style={styles.trailing}>{current} de {goal} treinos</Text>
+    <View style={styles.objectives}>
+      <ObjectiveCard
+        label="OBJETIVO DE TREINO"
+        value="3/4"
+        title="Treinar quatro vezes esta semana"
+        progress={0.75}
+        detail="Falta 1 treino para completar o objetivo."
+      />
+      <ObjectiveCard
+        label="OBJETIVO DE BEM-ESTAR"
+        value="5/7"
+        title="Manter a consistência"
+        progress={5 / 7}
+        detail="5 dias ativos esta semana."
+      />
+      <View style={styles.achievementHeading}>
+        <Text style={styles.sectionTitle}>Conquistas</Text>
+        <Text style={styles.trailing}>2 desbloqueadas</Text>
       </View>
-      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 1, now: progress }} style={styles.track}>
-        <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+      <Achievement icon="✦" title="Primeira semana" detail="Completaste o teu primeiro objetivo semanal." />
+      <Achievement icon="↗" title="Sempre em movimento" detail="Treinaste em três dias diferentes." />
+    </View>
+  );
+}
+
+function ObjectiveCard({ label, value, title, progress, detail }: {
+  label: string; value: string; title: string; progress: number; detail: string;
+}) {
+  return (
+    <View style={styles.objectiveCard}>
+      <View style={styles.objectiveHeader}>
+        <Text style={styles.demoTag}>{label}</Text>
+        <Text style={styles.objectiveValue}>{value}</Text>
       </View>
+      <Text style={styles.noticeTitle}>{title}</Text>
+      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 1, now: progress }} style={styles.objectiveTrack}>
+        <View style={[styles.objectiveFill, { width: `${progress * 100}%` }]} />
+      </View>
+      <Text style={styles.small}>{detail}</Text>
+    </View>
+  );
+}
+
+function Achievement({ icon, title, detail }: { icon: string; title: string; detail: string }) {
+  return (
+    <View style={styles.achievement}>
+      <View style={styles.achievementIcon}><Text style={styles.achievementIconText}>{icon}</Text></View>
+      <View style={ui.flex}>
+        <Text style={styles.achievementTitle}>{title}</Text>
+        <Text style={styles.small}>{detail}</Text>
+      </View>
+      <Text style={styles.achievementCheck}>✓</Text>
     </View>
   );
 }
@@ -136,9 +179,18 @@ const styles = StyleSheet.create({
   metricValue: { color: colors.text, fontSize: 23, lineHeight: 28, fontWeight: '900', marginTop: 4 },
   accentText: { color: colors.accent },
   small: { color: colors.muted, fontSize: 10, lineHeight: 15 },
-  goal: { marginTop: 14 },
-  track: { height: 5, marginTop: 7, borderRadius: 4, backgroundColor: '#421719', overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4, backgroundColor: colors.accent },
+  objectives: { gap: 9 },
+  objectiveCard: { padding: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  objectiveHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  objectiveValue: { color: colors.accent, fontSize: 14, fontWeight: '900' },
+  objectiveTrack: { height: 5, marginTop: 9, borderRadius: 4, backgroundColor: '#421719', overflow: 'hidden' },
+  objectiveFill: { height: '100%', borderRadius: 4, backgroundColor: colors.accent },
+  achievementHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 3 },
+  achievement: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  achievementIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: '#3A292D' },
+  achievementIconText: { color: colors.text, fontSize: 18 },
+  achievementTitle: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  achievementCheck: { color: '#A9D3B7', fontSize: 17, fontWeight: '900' },
   calendar: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
   calendarDay: { alignItems: 'center', gap: 6 },
   calendarDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.border },

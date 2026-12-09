@@ -22,7 +22,7 @@ npm ci
 npm start
 ```
 
-Inicia sessão no Expo com `npx expo login` e executa `npm start`. Lê o QR com o Expo Go; o túnel oficial permite usar o telemóvel e o computador em redes diferentes, desde que ambos tenham Internet. No iOS, inicia sessão na mesma conta no Expo Go. Se necessário, experimenta `npm run start:ngrok`. Consulta o [guia de desenvolvimento](docs/development.md) para mais informações.
+Executa `npm start` e lê o QR com o Expo Go. O comando inicia o Metro por um túnel ngrok, para o telemóvel funcionar mesmo noutra rede; ambos precisam de Internet. Não exige iniciar sessão no Expo. Se preferires o túnel oficial, usa `npm run start:expo` e inicia sessão com `npx expo login`; no iOS, inicia sessão na mesma conta no Expo Go. Consulta o [guia de desenvolvimento](docs/development.md) para mais informações.
 
 No PowerShell do Windows, se a política de execução bloquear `npm.ps1`, usa `npm.cmd ci` e `npm.cmd start`.
 

@@ -50,32 +50,7 @@ export const demoDashboard = {
     personalRecord: '50 kg',
     goal: 55,
   },
-  classes: {
-    current: {
-      name: 'Circuito Express',
-      room: 'Estúdio 2',
-      minutesRemaining: 18,
-    },
-    reservation: {
-      name: 'Spinning',
-      daysFromToday: 1,
-      startTime: '18:30',
-      cancelUntil: '16:30',
-    },
-    closingEnrollment: {
-      name: 'Workshop de mobilidade',
-      closesAt: '17:00',
-    },
-    recommendation: {
-      name: 'Pilates',
-      daysFromToday: 3,
-      startTime: '19:00',
-      availableSpots: 3,
-      reason: 'Uma boa opção para trabalhares mobilidade.',
-    },
-  },
   commitments: [
-    { id: 'spinning', kind: 'Aula reservada', name: 'Spinning', daysFromToday: 1, time: '18:30' },
     { id: 'trainer', kind: 'Personal trainer', name: 'Sessão com a Inês', daysFromToday: 2, time: '09:00' },
     { id: 'nutrition', kind: 'Nutrição', name: 'Consulta de acompanhamento', daysFromToday: 4, time: '12:30' },
     { id: 'assessment', kind: 'Avaliação física', name: 'Reavaliação trimestral', daysFromToday: 7, time: '17:00' },

@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 
 import { MotionProvider } from '@/components/motion';
 import { DemoSessionContext } from '@/features/session/demo-session';
+import { ClassScheduleProvider } from '@/features/classes/class-schedule-context';
 import { colors } from '@/features/training/ui';
 import { appendTrainingSet, type RecordedTrainingSet } from '@/features/training/workout';
 
@@ -45,19 +46,21 @@ export default function RootLayout() {
         setSets((current) => appendTrainingSet(current, recorded, expectedCount));
       },
     }}>
-      <ThemeProvider value={theme}>
-        <MotionProvider>
-          <StatusBar style="light" />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-            <Stack.Protected guard={!signedIn}>
-              <Stack.Screen name="index" />
-            </Stack.Protected>
-            <Stack.Protected guard={signedIn}>
-              <Stack.Screen name="inicio" options={{ gestureEnabled: false, animation: 'none' }} />
-            </Stack.Protected>
-          </Stack>
-        </MotionProvider>
-      </ThemeProvider>
+      <ClassScheduleProvider>
+        <ThemeProvider value={theme}>
+          <MotionProvider>
+            <StatusBar style="light" />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="index" />
+              </Stack.Protected>
+              <Stack.Protected guard={signedIn}>
+                <Stack.Screen name="inicio" options={{ gestureEnabled: false, animation: 'none' }} />
+              </Stack.Protected>
+            </Stack>
+          </MotionProvider>
+        </ThemeProvider>
+      </ClassScheduleProvider>
     </DemoSessionContext.Provider>
   );
 }

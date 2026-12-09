@@ -5,7 +5,7 @@ export const mainTabs = [
   { id: 'inicio', title: 'Início', icon: '⌂' },
   { id: 'acompanhamento', title: 'Pessoal', icon: '◷' },
   { id: 'scanner', title: 'QR', icon: '⌗' },
-  { id: 'exercicios', title: 'Exercícios', icon: '▦' },
+  { id: 'aulas', title: 'Aulas', icon: '◷' },
   { id: 'definicoes', title: 'Perfil', icon: '●' },
 ] as const;
 
