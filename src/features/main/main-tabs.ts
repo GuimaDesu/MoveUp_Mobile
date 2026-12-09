@@ -3,7 +3,7 @@ import type { Animated } from 'react-native';
 
 export const mainTabs = [
   { id: 'inicio', title: 'Início', icon: '⌂' },
-  { id: 'treino', title: 'Treino', icon: '━' },
+  { id: 'acompanhamento', title: 'Pessoal', icon: '◷' },
   { id: 'scanner', title: 'QR', icon: '⌗' },
   { id: 'exercicios', title: 'Exercícios', icon: '▦' },
   { id: 'definicoes', title: 'Perfil', icon: '●' },

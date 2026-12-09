@@ -12,6 +12,7 @@ import { mainTabs, type MainTab, type PagerHandle } from '@/features/main/main-t
 import { ScannerScreen } from '@/features/main/scanner';
 import { SettingsScreen } from '@/features/main/settings';
 import { TrainingScreen } from '@/features/main/training';
+import { TrackingScreen } from '@/features/main/tracking';
 import { ui } from '@/features/training/ui';
 
 export default function MainScreen() {
@@ -25,6 +26,7 @@ export default function MainScreen() {
     extrapolate: 'clamp',
   }), [scrollPosition, scrollOffset]);
   const [exerciseId, setExerciseId] = useState<string>();
+  const [trainingMode, setTrainingMode] = useState(false);
   const reducedMotion = useReducedMotion();
   const active = mainTabs[activeIndex].id;
 
@@ -59,17 +61,19 @@ export default function MainScreen() {
         pages={{
           inicio: <DashboardScreen
             openSettings={() => goTo('definicoes')}
+            openTracking={() => goTo('acompanhamento')}
             openTraining={(id) => {
               setExerciseId(id);
-              goTo('treino');
+              setTrainingMode(true);
+              goTo('acompanhamento');
             }}
           />,
-          treino: <TrainingScreen
-            active={active === 'treino'}
+          acompanhamento: trainingMode ? <TrainingScreen
+            active={active === 'acompanhamento'}
             exerciseId={exerciseId}
             onSelectExercise={setExerciseId}
-            onHome={() => goTo('inicio')}
-          />,
+            onHome={() => { setTrainingMode(false); goTo('acompanhamento'); }}
+          /> : <TrackingScreen onOpenTraining={() => { setTrainingMode(true); setExerciseId(undefined); }} />,
           scanner: <ScannerScreen active={active === 'scanner'} onBack={() => goTo('exercicios')} />,
           exercicios: <ExerciseCatalogScreen openScanner={() => goTo('scanner')} />,
           definicoes: <SettingsScreen onHome={() => goTo('inicio')} />,

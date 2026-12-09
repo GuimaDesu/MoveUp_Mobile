@@ -28,6 +28,7 @@
   },
   "scripts": {
     "start": "expo start --tunnel",
+    "start:lan": "expo start --lan",
     "start:ngrok": "expo start --tunnel ngrok",
     "android": "expo start --tunnel --android",
     "ios": "expo start --tunnel --ios",

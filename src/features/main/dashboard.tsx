@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ComponentRef } from 'react';
+import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useDemoSession } from '@/features/session/demo-session';
@@ -15,15 +15,14 @@ import {
   EvolutionChart,
   GoalProgress,
   MetricCard,
-  NoticeCard,
 } from './dashboard-widgets';
 
-export function DashboardScreen({ openSettings, openTraining }: {
+export function DashboardScreen({ openSettings, openTracking, openTraining }: {
   openSettings: () => void;
+  openTracking: () => void;
   openTraining: (exerciseId?: string) => void;
 }) {
   const { sets } = useDemoSession();
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const now = useMemo(() => new Date(), []);
   const nextExercise = workout.exercises.find(
     (exercise) => sets.filter((entry) => entry.exerciseId === exercise.id).length < exercise.target,
@@ -33,16 +32,12 @@ export function DashboardScreen({ openSettings, openTraining }: {
   ).length;
   const activityPercent = Math.min(sets.length / workout.exercises.reduce((total, exercise) => total + exercise.target, 0), 1);
   const dayLabel = (daysFromToday: number) => getRelativeDayLabel(daysFromToday, now);
-  const noticeCount: number = demoDashboard.notices.length;
+  const noticeCount: number = 2;
   const nextClass = demoDashboard.classes.reservation;
-
-  function showNotices() {
-    scroll.current?.scrollTo({ y: 0, animated: true });
-  }
 
   return (
     <View style={ui.screen}>
-      <ScrollView ref={scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={[ui.column, styles.content]}>
           <DashboardEntrance>
             <View style={styles.hero}>
@@ -54,7 +49,7 @@ export function DashboardScreen({ openSettings, openTraining }: {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Ver avisos do ginásio. ${noticeCount} avisos de demonstração.`}
-                  onPress={showNotices}
+                  onPress={openTracking}
                   style={styles.noticeButton}
                 >
                   <View accessible={false} style={styles.bell}>
@@ -90,15 +85,6 @@ export function DashboardScreen({ openSettings, openTraining }: {
                   <Text style={styles.noClassText}>Não tens aulas marcadas.</Text>
                 </View>
               )}
-            </View>
-          </DashboardEntrance>
-
-          <DashboardEntrance order={1}>
-            <View>
-              <DashboardSection title="Avisos do ginásio" trailing={`${noticeCount} novos`} />
-              <View style={styles.stack}>
-                {demoDashboard.notices.map((notice) => <NoticeCard key={notice.id} notice={notice} />)}
-              </View>
             </View>
           </DashboardEntrance>
 
