@@ -33,7 +33,8 @@
         {
           "backgroundColor": "#101011"
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true

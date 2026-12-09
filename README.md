@@ -22,7 +22,7 @@ npm ci
 npm start
 ```
 
-Liga o telemóvel e o computador à mesma rede local e lê o código QR com o Expo Go no Android ou com a Câmara no iOS. Se a rede local impedir a ligação, usa `npm start -- --tunnel` com acesso à Internet. O [guia de desenvolvimento](docs/development.md) inclui emuladores, simuladores e o processo previsto de compilação.
+Inicia sessão no Expo com `npx expo login` e executa `npm start`. Lê o QR com o Expo Go; o túnel oficial permite usar o telemóvel e o computador em redes diferentes, desde que ambos tenham Internet. No iOS, inicia sessão na mesma conta no Expo Go. Se necessário, experimenta `npm run start:ngrok`. Consulta o [guia de desenvolvimento](docs/development.md) para mais informações.
 
 No PowerShell do Windows, se a política de execução bloquear `npm.ps1`, usa `npm.cmd ci` e `npm.cmd start`.
 
