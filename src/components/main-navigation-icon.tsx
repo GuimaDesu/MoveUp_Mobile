@@ -6,8 +6,8 @@ export function MainNavigationIcon({ name, color }: { name: MainTabIcon; color: 
   const outline = { borderColor: color };
   const ink = { backgroundColor: color };
 
-  if (name === 'home' || name === 'scan') {
-    return <Text accessible={false} aria-hidden style={[styles.glyph, { color }, name === 'scan' && styles.scan]}>{name === 'home' ? '⌂' : '⌗'}</Text>;
+  if (name === 'home') {
+    return <Text accessible={false} aria-hidden style={[styles.glyph, { color }]}>⌂</Text>;
   }
 
   return (
@@ -42,7 +42,6 @@ export function MainNavigationIcon({ name, color }: { name: MainTabIcon; color: 
 const stroke = 1.6;
 const styles = StyleSheet.create({
   glyph: { fontSize: 23, lineHeight: 28, textAlign: 'center' },
-  scan: { fontWeight: '700' },
   frame: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   head: { position: 'absolute', top: 2, width: 8, height: 8, borderRadius: 4, borderWidth: stroke },
   shoulders: {

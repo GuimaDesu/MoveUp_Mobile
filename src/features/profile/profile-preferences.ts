@@ -1,6 +1,6 @@
 export type NotificationCategory = 'gym' | 'classes' | 'coaching';
 
-const homeSectionIds = ['entryCode', 'objectives', 'evolution'] as const;
+const homeSectionIds = ['entryCode', 'objectives', 'evolution', 'agenda'] as const;
 export type HomeSectionId = (typeof homeSectionIds)[number];
 export type HomeSection = { id: HomeSectionId; visible: boolean };
 
@@ -43,7 +43,8 @@ function readHomeSections(value: unknown): readonly HomeSection[] {
     }
   }
 
-  return [...sections.values(), ...defaultHomeSections.filter(({ id }) => !sections.has(id))];
+  const missing = defaultHomeSections.filter(({ id }) => !sections.has(id));
+  return [...sections.values(), ...missing.map((item) => item.id === 'agenda' ? { ...item, visible: false } : item)];
 }
 
 export function readPreferences(value: string | null): AppPreferences {

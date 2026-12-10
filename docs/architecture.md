@@ -2,7 +2,9 @@
 
 ## Base implementada
 
-O Expo Router configura as rotas protegidas em `src/app/_layout.tsx`. A rota `/` apresenta a entrada de demonstração e `/inicio` contém o painel, o treino, o leitor de QR, o catálogo e o perfil. As abas partilham a mesma rota e mantêm o estado enquanto a sessão de demonstração está aberta. A aplicação funciona sem configuração de serviços e sem dados de clientes.
+O Expo Router configura as rotas protegidas em `src/app/_layout.tsx`. A rota `/` apresenta a entrada de demonstração. Em `/inicio`, o Início, o Acompanhamento, as Aulas e o Perfil partilham um paginador que preserva o estado de cada separador. O botão central abre o menu semicircular. A seleção abre a rota protegida `/treino`, cujo parâmetro `action` identifica a funcionalidade. O retrocesso devolve o membro ao ecrã anterior, incluindo o separador de origem.
+
+O contexto de demonstração partilha um único registo de treino em memória. O redutor em `src/features/training/workout-log.ts` mantém o plano em execução, as séries e o histórico. Concluir um treino arquiva as séries e a duração numa única operação. O registo manual acrescenta uma atividade independente. Terminar a sessão ou reiniciar a aplicação elimina estes dados de demonstração.
 
 ## Organização prevista
 

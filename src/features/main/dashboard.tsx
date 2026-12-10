@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { type Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useClassSchedule } from '@/features/classes/class-schedule-context';
+import { classDateTime, getAvailabilityStatus } from '@/features/classes/class-schedule';
 import { ProfileAvatar } from '@/features/profile/profile-avatar';
 import type { HomeSectionId } from '@/features/profile/profile-preferences';
 import { useAppPreferences } from '@/features/profile/profile-preferences-context';
@@ -16,9 +17,11 @@ import {
   EvolutionChart,
   PersonalObjectives,
 } from './dashboard-widgets';
-import { DashboardNotifications, getDashboardNotifications } from './dashboard-notifications';
+import { getDashboardNotifications } from './dashboard-notifications';
 
-export function DashboardScreen({ active, scrollY, openSettings }: {
+export function DashboardScreen({ active, scrollY, openSettings, openClasses, openNotifications }: {
+  openClasses: () => void;
+  openNotifications: () => void;
   active: boolean;
   scrollY: Animated.Value;
   openSettings: () => void;
@@ -26,14 +29,31 @@ export function DashboardScreen({ active, scrollY, openSettings }: {
   const styles = useStyles();
   const { ui } = useAppTheme();
   const { preferences, profilePhoto } = useAppPreferences();
-  const { notices, dismissNotice } = useClassSchedule();
+  const { notices, classes, enrolledClassIds } = useClassSchedule();
   const [editorVisible, setEditorVisible] = useState(false);
-  const [notificationsVisible, setNotificationsVisible] = useState(false);
   const notifications = getDashboardNotifications(preferences.notifications, notices);
   const noticeCount = notifications.filter((item) => item.unread).length;
   const visibleSections = preferences.homeSections.filter(({ visible }) => visible);
+  const now = new Date();
+  const upcoming = classes.filter((item) => !item.cancelled && classDateTime(item, item.startTime) > now)
+    .sort((a, b) => classDateTime(a, a.startTime).getTime() - classDateTime(b, b.startTime).getTime());
+  const booking = upcoming.find((item) => enrolledClassIds.includes(item.id));
+  const suggested = upcoming.find((item) => ['available', 'last-spots'].includes(getAvailabilityStatus(item, enrolledClassIds.includes(item.id))));
   const homeBlocks: Record<HomeSectionId, ReactNode> = {
     entryCode: <EntryCode key={active ? 'home' : 'away'} code={demoDashboard.entryCode} />,
+    agenda: <View style={ui.group}>
+      <DashboardSection title={homeSectionLabels.agenda} trailing="Demonstração" />
+      {notifications[0] && <Pressable accessibilityRole="button" onPress={openNotifications} style={ui.secondaryButton}>
+        <Text style={ui.label}>AVISO</Text><Text style={ui.buttonText}>{notifications[0].title}</Text>
+      </Pressable>}
+      <Pressable accessibilityRole="button" onPress={openClasses} style={ui.secondaryButton}>
+        <Text style={ui.label}>PRÓXIMA RESERVA</Text>
+        <Text style={ui.buttonText}>{booking ? booking.activity + ' · ' + classDateTime(booking, booking.startTime).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Sem aulas reservadas'}</Text>
+      </Pressable>
+      {suggested && <Pressable accessibilityRole="button" onPress={openClasses} style={ui.secondaryButton}>
+        <Text style={ui.label}>AULA SUGERIDA</Text><Text style={ui.buttonText}>{suggested.activity} · {suggested.startTime}</Text>
+      </Pressable>}
+    </View>,
     objectives: (
       <View>
         <DashboardSection title={homeSectionLabels.objectives} trailing="2 em curso" />
@@ -86,7 +106,7 @@ export function DashboardScreen({ active, scrollY, openSettings }: {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={noticeCount > 0 ? `Ver notificações (${noticeCount} por ler)` : 'Ver notificações'}
-                    onPress={() => setNotificationsVisible(true)}
+                    onPress={openNotifications}
                     style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
                   >
                     <View aria-hidden style={styles.bell}>
@@ -109,12 +129,6 @@ export function DashboardScreen({ active, scrollY, openSettings }: {
         </View>
       </TabScrollView>
       {editorVisible && <DashboardEditor onClose={() => setEditorVisible(false)} />}
-      <DashboardNotifications
-        visible={notificationsVisible}
-        notifications={notifications}
-        onDismissNotice={dismissNotice}
-        onClose={() => setNotificationsVisible(false)}
-      />
     </View>
   );
 }

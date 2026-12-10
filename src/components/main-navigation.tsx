@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
+import { MenuHub } from './training-radial-menu';
 import { Animated, I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { MainNavigationIcon } from '@/components/main-navigation-icon';
 import { mainTabs, type MainTab } from '@/features/main/main-tabs';
 
-export function MainNavigation({ active, position, onSelect }: {
+export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }: {
+  menuOpen: boolean;
+  onOpen: (originBottom: number) => void;
   active: MainTab;
   position: number | Animated.AnimatedInterpolation<number>;
   onSelect: (tab: MainTab) => void;
@@ -13,10 +16,12 @@ export function MainNavigation({ active, position, onSelect }: {
   const styles = useStyles();
   const { colors } = useAppTheme();
   const [barWidth, setBarWidth] = useState(0);
-  const tabWidth = barWidth / mainTabs.length;
+  const [barHeight, setBarHeight] = useState(64);
+  const tabWidth = barWidth / (mainTabs.length + 1);
   const step = I18nManager.isRTL ? -tabWidth : tabWidth;
   const translateX = useMemo(
-    () => typeof position === 'number' ? position * step : Animated.multiply(position, step),
+    () => typeof position === 'number' ? (position < 2 ? position : position + 1) * step :
+      position.interpolate({ inputRange: [0, 1, 2, 3], outputRange: [0, step, 3 * step, 4 * step] }),
     [position, step],
   );
   const highlightOpacities = useMemo(() => mainTabs.map((_, index) =>
@@ -32,8 +37,10 @@ export function MainNavigation({ active, position, onSelect }: {
   return (
     <View style={styles.surface}>
       <View
-        accessibilityRole="tablist"
-        onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)}
+        onLayout={({ nativeEvent: { layout } }) => {
+          setBarWidth(layout.width);
+          setBarHeight(layout.height);
+        }}
         style={styles.bar}
       >
         {tabWidth > 0 && (
@@ -50,11 +57,16 @@ export function MainNavigation({ active, position, onSelect }: {
         {mainTabs.map(({ title, id, icon }, index) => {
           const selected = id === active;
           return (
+            <Fragment key={id}>
+            {index === 2 && <Pressable accessibilityRole="button" accessibilityLabel="Menu de treino"
+              accessibilityState={{ expanded: menuOpen }} onPress={() => onOpen(barHeight / 2)}
+              style={({ pressed }) => [styles.hubSlot, pressed && styles.pressed]}>
+              <MenuHub />
+            </Pressable>}
             <Pressable
-              key={id}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
-              accessibilityLabel={id === 'scanner' ? 'Leitor de QR' : title}
+              accessibilityLabel={title}
               onPress={() => {
                 if (!selected) onSelect(id);
               }}
@@ -62,9 +74,9 @@ export function MainNavigation({ active, position, onSelect }: {
             >
               <View style={styles.tabContent}>
                 <View style={styles.iconSlot}>
-                  <MainNavigationIcon name={icon} color={icon === 'scan' ? colors.accentStrong : colors.muted} />
+                  <MainNavigationIcon name={icon} color={colors.muted} />
                 </View>
-                <Text style={styles.label}>{title}</Text>
+                <Text style={styles.label}>{id === 'acompanhamento' ? 'Acompanha\u00ADmento' : title}</Text>
                 <Animated.View
                   pointerEvents="none"
                   accessibilityElementsHidden
@@ -75,10 +87,11 @@ export function MainNavigation({ active, position, onSelect }: {
                   <View style={styles.iconSlot}>
                     <MainNavigationIcon name={icon} color={colors.accentSelected} />
                   </View>
-                  <Text style={[styles.label, styles.selected]}>{title}</Text>
+                  <Text style={[styles.label, styles.selected]}>{id === 'acompanhamento' ? 'Acompanha\u00ADmento' : title}</Text>
                 </Animated.View>
               </View>
             </Pressable>
+            </Fragment>
           );
         })}
       </View>
@@ -97,6 +110,7 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   indicatorTrack: { position: 'absolute', top: 6, start: 0, alignItems: 'center' },
   indicator: { width: '76%', maxWidth: 54, height: 32, borderRadius: 16, backgroundColor: colors.accentSurface },
   tab: { flex: 1, minHeight: 60, paddingHorizontal: 2, paddingTop: 6, paddingBottom: 8 },
+  hubSlot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tabContent: { gap: 3, alignItems: 'center' },
   iconSlot: { minHeight: 32, justifyContent: 'center', alignItems: 'center' },
   label: { color: colors.muted, fontSize: 11, fontWeight: '600', textAlign: 'center' },

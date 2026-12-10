@@ -8,6 +8,18 @@ export const workout = {
   ],
 };
 
+export type PlannedExercise = (typeof workout.exercises)[number] & { addedByMember?: boolean };
+
+export type WorkoutEntry = {
+  id: string;
+  source: 'plan' | 'manual';
+  title: string;
+  finishedAt: number;
+  durationSeconds: number;
+  notes: string;
+  sets: TrainingSet[];
+};
+
 export type TrainingSet = {
   exerciseId: string;
   reps: number;

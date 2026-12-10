@@ -4,6 +4,7 @@ export const homeSectionLabels: Record<HomeSectionId, string> = {
   entryCode: 'Código de entrada',
   objectives: 'Os teus objetivos',
   evolution: 'Evolução pessoal',
+  agenda: 'Agenda do ginásio',
 };
 
 export const demoDashboard = {

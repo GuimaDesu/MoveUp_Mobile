@@ -9,12 +9,18 @@ import { classDateTime, dateFromKey, localDateKey } from '@/features/classes/cla
 import { useClassSchedule } from '@/features/classes/class-schedule-context';
 
 import { type DemoConversation, demoConversations } from './tracking-message-data';
+import { DashboardNotifications, getDashboardNotifications } from './dashboard-notifications';
+import { useAppPreferences } from '@/features/profile/profile-preferences-context';
 
 const sections = ['Mensagens', 'Calendário', 'Nutrição'] as const;
 const conversations = Object.values(demoConversations);
 type Section = (typeof sections)[number];
 
-export function TrackingScreen({ scrollY }: { scrollY: Animated.Value }) {
+export function TrackingScreen({ scrollY, notificationsVisible, onNotificationsChange }: {
+  scrollY: Animated.Value;
+  notificationsVisible: boolean;
+  onNotificationsChange: (visible: boolean) => void;
+}) {
   const styles = useStyles();
   const { colors, ui } = useAppTheme();
   const scroll = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
@@ -24,7 +30,9 @@ export function TrackingScreen({ scrollY }: { scrollY: Animated.Value }) {
     conversations.filter((conversation) => conversation.unread).map((conversation) => conversation.id)
   ));
   const [openConversation, setOpenConversation] = useState<DemoConversation | null>(null);
-  const { classes, enrolledClassIds } = useClassSchedule();
+  const { classes, enrolledClassIds, notices, dismissNotice } = useClassSchedule();
+  const { preferences } = useAppPreferences();
+  const notifications = getDashboardNotifications(preferences.notifications, notices);
   const now = new Date();
   const month = new Date();
   month.setDate(1);
@@ -51,7 +59,10 @@ export function TrackingScreen({ scrollY }: { scrollY: Animated.Value }) {
     <View style={ui.flex}>
       <TabScrollView ref={scroll} scrollY={scrollY} showsVerticalScrollIndicator={false}>
         <View style={[ui.column, styles.content]}>
-          <Text accessibilityRole="header" style={styles.title}>Pessoal</Text>
+          <Text accessibilityRole="header" style={styles.title}>Acompanhamento</Text>
+          <Pressable accessibilityRole="button" style={ui.secondaryButton} onPress={() => onNotificationsChange(true)}>
+            <Text style={ui.buttonText}>Notificações ({notifications.filter((item) => item.unread).length} por ler)</Text>
+          </Pressable>
           <View accessibilityRole="tablist" style={styles.tabs}>
             {sections.map((item) => {
               const isSelected = item === section;
@@ -106,6 +117,7 @@ export function TrackingScreen({ scrollY }: { scrollY: Animated.Value }) {
         </View>
       </TabScrollView>
       {openConversation && <ConversationView conversation={openConversation} onClose={() => setOpenConversation(null)} />}
+      {notificationsVisible && <DashboardNotifications visible notifications={notifications} onDismissNotice={dismissNotice} onClose={() => onNotificationsChange(false)} />}
     </View>
   );
 }

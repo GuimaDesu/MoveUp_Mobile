@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 
-import type { RecordedTrainingSet, TrainingSet } from '@/features/training/workout';
+import type { PlannedExercise, RecordedTrainingSet, TrainingSet, WorkoutEntry } from '@/features/training/workout';
+import type { EquipmentExercise } from '@/features/training/catalog';
 
 export const demoEmail = 'demo@moveup.test';
 export const defaultDemoPassword = 'moveup-demo';
@@ -12,8 +13,14 @@ type DemoSession = {
   hasChangedPassword: boolean;
   signOut: () => void;
   sets: RecordedTrainingSet[];
+  exercises: PlannedExercise[];
+  history: WorkoutEntry[];
+  includeExercise: (exercise: EquipmentExercise) => void;
+  finishWorkout: () => void;
+  saveActivity: (entry: WorkoutEntry) => void;
   recordSet: (entry: TrainingSet, expectedCount: number) => void;
-  startWorkout: () => void;
+  startWorkout: (exerciseId: string) => void;
+  currentExerciseId: string | null;
   startedAt: number | null;
   lastRecordedAt: number | null;
 };

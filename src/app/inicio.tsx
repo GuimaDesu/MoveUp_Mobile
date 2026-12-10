@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, BackHandler, Keyboard, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,8 @@ import { ClassesScreen } from '@/features/classes/classes-screen';
 import { MainBackdrop } from '@/features/main/main-backdrop';
 import { MainPager } from '@/features/main/main-pager';
 import { mainTabs, type MainTab, type PagerHandle } from '@/features/main/main-tabs';
-import { ScannerScreen } from '@/features/main/scanner';
+import { TrainingRadialMenu } from '@/components/training-radial-menu';
+import type { TrainingAction } from '@/features/main/training-actions';
 import { SettingsScreen } from '@/features/main/settings';
 import { TrackingScreen } from '@/features/main/tracking';
 import { useAppTheme } from '@/components/app-theme';
@@ -19,12 +20,14 @@ export default function MainScreen() {
   const { ui } = useAppTheme();
   const pager = useRef<PagerHandle>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [menuOrigin, setMenuOrigin] = useState<number | null>(null);
+  const [notificationsVisible, setNotificationsVisible] = useState(false);
+  useFocusEffect(useCallback(() => () => setMenuOrigin(null), []));
   const [scrollPosition] = useState(() => new Animated.Value(0));
   const [scrollOffset] = useState(() => new Animated.Value(0));
   const [verticalOffsets] = useState(() => ({
     inicio: new Animated.Value(0),
     acompanhamento: new Animated.Value(0),
-    scanner: new Animated.Value(0),
     aulas: new Animated.Value(0),
     definicoes: new Animated.Value(0),
   }));
@@ -42,6 +45,11 @@ export default function MainScreen() {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => subscription.remove();
   }, []));
+
+  const dismissTrainingMenu = useCallback((action?: TrainingAction) => {
+    setMenuOrigin(null);
+    if (action) router.push({ pathname: '/treino', params: { action } });
+  }, []);
 
   function goTo(tab: MainTab, animated = !reducedMotion) {
     const index = mainTabs.findIndex((item) => item.id === tab);
@@ -64,16 +72,24 @@ export default function MainScreen() {
         scrollPosition={scrollPosition}
         scrollOffset={scrollOffset}
         onSelect={(index) => {
-          if (mainTabs[index]) setActiveIndex(index);
+          if (mainTabs[index] && index !== activeIndex) {
+            setMenuOrigin(null);
+            setActiveIndex(index);
+          }
         }}
         pages={{
           inicio: <DashboardScreen
             active={active === 'inicio'}
             scrollY={verticalOffsets.inicio}
             openSettings={() => goTo('definicoes')}
+            openClasses={() => goTo('aulas')}
+            openNotifications={() => {
+              goTo('acompanhamento', false);
+              setNotificationsVisible(true);
+            }}
           />,
-          acompanhamento: <TrackingScreen scrollY={verticalOffsets.acompanhamento} />,
-          scanner: <ScannerScreen active={active === 'scanner'} scrollY={verticalOffsets.scanner} onBack={() => goTo('aulas')} />,
+          acompanhamento: <TrackingScreen scrollY={verticalOffsets.acompanhamento} notificationsVisible={notificationsVisible}
+            onNotificationsChange={setNotificationsVisible} />,
           aulas: <ClassesScreen scrollY={verticalOffsets.aulas} />,
           definicoes: <SettingsScreen scrollY={verticalOffsets.definicoes} />,
         }}
@@ -82,7 +98,10 @@ export default function MainScreen() {
         active={active}
         position={reducedMotion || Platform.OS === 'web' ? activeIndex : indicatorPosition}
         onSelect={(tab) => goTo(tab, false)}
+        menuOpen={menuOrigin !== null}
+        onOpen={(origin) => { Keyboard.dismiss(); setMenuOrigin(origin); }}
       />
+      {menuOrigin !== null && <TrainingRadialMenu originBottom={menuOrigin} onDismiss={dismissTrainingMenu} />}
     </SafeAreaView>
   );
 }

@@ -8,7 +8,9 @@ import { ExerciseInstructions, MuscleTags } from '@/features/training/exercise-i
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { TabScrollView } from '@/components/tab-scroll-view';
 
-export function ScannerScreen({ active, scrollY, onBack }: { active: boolean; scrollY: Animated.Value; onBack: () => void }) {
+import { PlanExerciseButton } from '@/features/training/plan-exercise-button';
+
+export function ScannerScreen({ active, scrollY, onBack, openPlan }: { active: boolean; scrollY: Animated.Value; onBack: () => void; openPlan: () => void }) {
   const styles = useStyles();
   const { colors, ui } = useAppTheme();
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
@@ -152,6 +154,7 @@ export function ScannerScreen({ active, scrollY, onBack }: { active: boolean; sc
                 <Text accessibilityRole="header" style={styles.heading}>{equipment.name}</Text>
                 <MuscleTags muscles={equipment.muscles} />
                 <ExerciseInstructions exercise={equipment} />
+                <PlanExerciseButton exercise={equipment} openPlan={openPlan} />
                 <Pressable accessibilityRole="button" onPress={reset} style={ui.primaryButton}>
                   <Text style={[ui.buttonText, ui.onAction]}>Ler outro código</Text>
                 </Pressable>

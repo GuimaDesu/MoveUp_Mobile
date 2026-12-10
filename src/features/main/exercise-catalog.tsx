@@ -6,7 +6,9 @@ import { muscleGroups, searchExercises } from '@/features/training/catalog';
 import { ExerciseInstructions } from '@/features/training/exercise-instructions';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
-export function ExerciseCatalogScreen({ openScanner }: { openScanner: () => void }) {
+import { PlanExerciseButton } from '@/features/training/plan-exercise-button';
+
+export function ExerciseCatalogScreen({ openScanner, openPlan }: { openScanner: () => void; openPlan: () => void }) {
   const styles = useStyles();
   const { colors, ui } = useAppTheme();
   const [query, setQuery] = useState('');
@@ -70,7 +72,10 @@ export function ExerciseCatalogScreen({ openScanner }: { openScanner: () => void
                     <Text style={styles.scanLabel}>QR</Text>
                   </Pressable>
                 </View>
-                {expanded === exercise.id && <ExerciseInstructions exercise={exercise} />}
+                {expanded === exercise.id && <>
+                  <ExerciseInstructions exercise={exercise} />
+                  <PlanExerciseButton exercise={exercise} openPlan={openPlan} />
+                </>}
               </View>
             </Reveal>
           ))}

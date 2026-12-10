@@ -7,6 +7,7 @@ const defaultSections = [
   { id: 'entryCode', visible: true },
   { id: 'objectives', visible: true },
   { id: 'evolution', visible: true },
+  { id: 'agenda', visible: true },
 ];
 
 test('older profiles keep their preferences and receive the default home layout', () => {
@@ -27,7 +28,7 @@ test('home sections retain their saved order and visibility', () => {
   ];
   const preferences = readPreferences(JSON.stringify({ homeSections }));
 
-  assert.deepEqual(preferences.homeSections, homeSections);
+  assert.deepEqual(preferences.homeSections, [...homeSections, { id: 'agenda', visible: false }]);
 });
 
 test('invalid home entries are ignored and missing sections are restored once', () => {
@@ -44,5 +45,6 @@ test('invalid home entries are ignored and missing sections are restored once', 
     { id: 'evolution', visible: false },
     { id: 'entryCode', visible: true },
     { id: 'objectives', visible: true },
+    { id: 'agenda', visible: false },
   ]);
 });

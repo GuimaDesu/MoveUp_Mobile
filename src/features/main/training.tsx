@@ -7,32 +7,31 @@ import { exerciseCatalog } from '@/features/training/catalog';
 import { ExerciseInstructions, MuscleTags } from '@/features/training/exercise-instructions';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { TabScrollView } from '@/components/tab-scroll-view';
-import { parseTrainingSet, type TrainingSet, workout } from '@/features/training/workout';
+import { parseTrainingSet, type PlannedExercise, type TrainingSet, workout } from '@/features/training/workout';
 
-type Exercise = (typeof workout.exercises)[number];
-
-export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, onHome }: {
+export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, onHome, onFinish }: {
   active: boolean;
   scrollY: Animated.Value;
   exerciseId?: string;
   onSelectExercise: (id?: string) => void;
   onHome: () => void;
+  onFinish: () => void;
 }) {
   const styles = useStyles();
   const { ui } = useAppTheme();
-  const { sets, recordSet, startWorkout, startedAt, lastRecordedAt } = useDemoSession();
+  const { sets, recordSet, startWorkout, startedAt, lastRecordedAt, exercises, finishWorkout, currentExerciseId } = useDemoSession();
   const scroll = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
-  const position = workout.exercises.findIndex((item) => item.id === exerciseId);
-  const exercise = workout.exercises[position];
-  const next = workout.exercises[position + 1];
-  const exercisesDone = workout.exercises.filter(
+  const position = exercises.findIndex((item) => item.id === exerciseId);
+  const exercise = exercises[position];
+  const next = exercises[position + 1];
+  const exercisesDone = exercises.filter(
     (item) => sets.filter((entry) => entry.exerciseId === item.id).length >= item.target,
   ).length;
 
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
-    if (exercise) startWorkout();
-  }, [exercise, startWorkout]);
+    if (active && exercise) startWorkout(exercise.id);
+  }, [active, exercise, startWorkout]);
 
   function leave() {
     if (exercise) {
@@ -50,20 +49,20 @@ export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, 
             <Reveal>
               <View style={styles.toolbar}>
                 <Pressable accessibilityRole="button" onPress={leave} style={styles.back}>
-                  <Text style={styles.backText}>{exercise ? '‹  Plano' : '‹  Início'}</Text>
+                  <Text style={styles.backText}>{exercise ? '‹  Plano' : '‹  Voltar'}</Text>
                 </Pressable>
                 <Text accessibilityRole="header" style={styles.toolbarTitle}>{workout.title.toUpperCase()}</Text>
-                {exercise && startedAt && exercisesDone < workout.exercises.length ? <Clock since={startedAt} active={active} /> : null}
+                {startedAt !== null && <Clock since={startedAt} active={active} />}
               </View>
             </Reveal>
 
             <View
               accessibilityRole="progressbar"
               accessibilityLabel="Exercícios concluídos"
-              accessibilityValue={{ min: 0, max: workout.exercises.length, now: exercisesDone }}
+              accessibilityValue={{ min: 0, max: exercises.length, now: exercisesDone }}
               style={styles.progress}
             >
-              <View style={[styles.progressFill, { width: `${exercisesDone / workout.exercises.length * 100}%` }]} />
+              <View style={[styles.progressFill, { width: `${exercisesDone / exercises.length * 100}%` }]} />
             </View>
 
             {exercise ? (
@@ -71,6 +70,7 @@ export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, 
                 key={exercise.id}
                 exercise={exercise}
                 position={position + 1}
+                total={exercises.length}
                 sets={sets.filter((entry) => entry.exerciseId === exercise.id)}
                 restFrom={lastRecordedAt}
                 active={active}
@@ -86,16 +86,24 @@ export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, 
                 <Reveal order={1}>
                   <Text style={ui.label}>PLANO DE DEMONSTRAÇÃO</Text>
                   <Text accessibilityRole="header" style={styles.title}>O teu treino</Text>
-                  <Text style={ui.muted}>{exercisesDone} de {workout.exercises.length} exercícios concluídos</Text>
+                  <Text style={ui.muted}>{exercisesDone} de {exercises.length} exercícios concluídos</Text>
                 </Reveal>
-                {workout.exercises.map((item, index) => {
+                <Pressable accessibilityRole="button" style={ui.primaryButton} onPress={() => {
+                  onSelectExercise(currentExerciseId ?? exercises[0].id);
+                }}>
+                  <Text style={[ui.buttonText, ui.onAction]}>{startedAt === null ? 'Iniciar treino' : 'Retomar treino'}</Text>
+                </Pressable>
+                {sets.length > 0 && <Pressable accessibilityRole="button" style={ui.secondaryButton} onPress={() => { finishWorkout(); onFinish(); }}>
+                  <Text style={ui.buttonText}>Concluir e guardar treino</Text>
+                </Pressable>}
+                {exercises.map((item, index) => {
                   const recorded = sets.filter((entry) => entry.exerciseId === item.id).length;
                   return (
                     <Reveal key={item.id} order={index + 2}>
                       <Pressable accessibilityRole="button" onPress={() => onSelectExercise(item.id)} style={styles.exerciseCard}>
                         <View style={ui.flex}>
                           <Text style={styles.cardTitle}>{item.name}</Text>
-                          <Text style={ui.muted}>{item.muscle} · {recorded} de {item.target} séries</Text>
+                          <Text style={ui.muted}>{item.muscle} · {item.addedByMember ? recorded + ' séries registadas' : recorded + ' de ' + item.target + ' séries'}</Text>
                         </View>
                         <Text accessible={false} style={styles.backText}>›</Text>
                       </Pressable>
@@ -111,9 +119,10 @@ export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, 
   );
 }
 
-function ExerciseForm({ exercise, position, sets, restFrom, active, onSave, onNext, nextLabel }: {
-  exercise: Exercise;
+function ExerciseForm({ exercise, position, total, sets, restFrom, active, onSave, onNext, nextLabel }: {
+  exercise: PlannedExercise;
   position: number;
+  total: number;
   sets: TrainingSet[];
   restFrom: number | null;
   active: boolean;
@@ -124,13 +133,13 @@ function ExerciseForm({ exercise, position, sets, restFrom, active, onSave, onNe
   const styles = useStyles();
   const { ui } = useAppTheme();
   const lastSet = sets.at(-1);
-  const [reps, setReps] = useState(String(lastSet?.reps ?? exercise.reps));
-  const [load, setLoad] = useState(formatLoad(lastSet?.load ?? exercise.load));
+  const [reps, setReps] = useState(lastSet || !exercise.addedByMember ? String(lastSet?.reps ?? exercise.reps) : '');
+  const [load, setLoad] = useState(lastSet || !exercise.addedByMember ? formatLoad(lastSet?.load ?? exercise.load) : '');
   const [message, setMessage] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
   const details = exerciseCatalog.find((item) => item.id === exercise.id);
-  const targetReached = sets.length >= exercise.target;
+  const targetReached = !exercise.addedByMember && sets.length >= exercise.target;
 
   function save() {
     const entry = parseTrainingSet(exercise.id, reps, load);
@@ -148,9 +157,9 @@ function ExerciseForm({ exercise, position, sets, restFrom, active, onSave, onNe
     <>
       <Reveal order={1}>
         <View style={styles.hero}>
-          <Text style={styles.badge}>{targetReached ? 'OBJETIVO ATINGIDO' : 'EM EXECUÇÃO'} · {position}/{workout.exercises.length}</Text>
+          <Text style={styles.badge}>{targetReached ? 'OBJETIVO ATINGIDO' : 'EM EXECUÇÃO'} · {position}/{total}</Text>
           <Text accessibilityRole="header" style={styles.title}>{exercise.name}</Text>
-          <Text style={ui.muted}>{exercise.target} séries · {exercise.reps} repetições{details ? ` · ${details.equipment}` : ''}</Text>
+          <Text style={ui.muted}>{exercise.addedByMember ? 'Adicionado por ti' : `${exercise.target} séries · ${exercise.reps} repetições`}{details ? ` · ${details.equipment}` : ''}</Text>
           {details && <>
             <MuscleTags muscles={details.muscles} />
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: showInstructions }} onPress={() => setShowInstructions(!showInstructions)} style={ui.secondaryButton}>

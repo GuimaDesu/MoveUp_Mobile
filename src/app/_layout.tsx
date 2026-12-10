@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { setBackgroundColorAsync } from 'expo-system-ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 
 import { AppThemeProvider, useAppTheme } from '@/components/app-theme';
 import { AppLaunch } from '@/components/app-launch';
@@ -9,7 +9,7 @@ import { MotionProvider } from '@/components/motion';
 import { ClassScheduleProvider } from '@/features/classes/class-schedule-context';
 import { AppPreferencesProvider, useAppPreferences } from '@/features/profile/profile-preferences-context';
 import { DemoSessionContext, defaultDemoPassword, demoEmail } from '@/features/session/demo-session';
-import { appendTrainingSet, type RecordedTrainingSet } from '@/features/training/workout';
+import { initialWorkoutLog, workoutLogReducer } from '@/features/training/workout-log';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -54,12 +54,8 @@ function SessionLayout() {
 
   const [signedIn, setSignedIn] = useState(false);
   const [password, setPassword] = useState(defaultDemoPassword);
-  const [sets, setSets] = useState<RecordedTrainingSet[]>([]);
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const startWorkout = useCallback(() => {
-    const now = Date.now();
-    setStartedAt((current) => current ?? now);
-  }, []);
+  const [log, dispatch] = useReducer(workoutLogReducer, initialWorkoutLog);
+  const startWorkout = useCallback((exerciseId: string) => dispatch({ type: 'start', exerciseId, now: Date.now() }), []);
 
   return (
     <DemoSessionContext.Provider value={{
@@ -76,17 +72,20 @@ function SessionLayout() {
       },
       hasChangedPassword: password !== defaultDemoPassword,
       signOut: () => {
-        setSets([]);
-        setStartedAt(null);
+        dispatch({ type: 'reset' });
         setSignedIn(false);
       },
-      sets,
-      startedAt,
-      lastRecordedAt: sets.at(-1)?.recordedAt ?? null,
+      ...log,
+      lastRecordedAt: log.sets.at(-1)?.recordedAt ?? null,
+      finishWorkout: () => dispatch({ type: 'finish', now: Date.now() }),
+      saveActivity: (entry) => dispatch({ type: 'manual', entry }),
+      includeExercise: ({ id, name, group }) => dispatch({
+        type: 'include', exercise: { id, name, muscle: group, target: 1, reps: 0, load: 0, addedByMember: true },
+      }),
       startWorkout,
       recordSet: (entry, expectedCount) => {
         const recorded = { ...entry, recordedAt: Date.now() };
-        setSets((current) => appendTrainingSet(current, recorded, expectedCount));
+        dispatch({ type: 'set', entry: recorded, expectedCount });
       },
     }}>
       <ClassScheduleProvider>
@@ -102,6 +101,7 @@ function SessionLayout() {
                 </Stack.Protected>
                 <Stack.Protected guard={signedIn && ready && trainingProfile !== null}>
                   <Stack.Screen name="inicio" options={{ gestureEnabled: false, animation: 'none' }} />
+                  <Stack.Screen name="treino" options={{ animation: 'none' }} />
                 </Stack.Protected>
               </Stack>
             </AppLaunch>
