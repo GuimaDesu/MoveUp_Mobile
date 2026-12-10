@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import { Reveal } from '@/components/motion';
-import { colors, ui } from '@/features/training/ui';
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
 import type { ActivityDay } from './dashboard-data';
 
@@ -11,10 +11,12 @@ export function DashboardEntrance({ children, order = 0 }: { children: ReactNode
 }
 
 export function DemoTag() {
+  const styles = useStyles();
   return <Text style={styles.demoTag}>CONTA DE DEMONSTRAÇÃO</Text>;
 }
 
 export function DashboardSection({ title, trailing }: { title: string; trailing?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.sectionHeading}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
@@ -24,6 +26,8 @@ export function DashboardSection({ title, trailing }: { title: string; trailing?
 }
 
 export function NoticeCard({ notice }: { notice: { priority: 'high' | 'normal'; title: string; body: string; dateLabel: string } }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   return (
     <View style={[styles.notice, notice.priority === 'high' && styles.priorityNotice]}>
       <View style={ui.flex}>
@@ -36,6 +40,7 @@ export function NoticeCard({ notice }: { notice: { priority: 'high' | 'normal'; 
 }
 
 export function MetricCard({ label, value, detail, accent = false }: { label: string; value: string; detail: string; accent?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.metric}>
       <Text style={styles.body}>{label}</Text>
@@ -46,6 +51,7 @@ export function MetricCard({ label, value, detail, accent = false }: { label: st
 }
 
 export function PersonalObjectives() {
+  const styles = useStyles();
   return (
     <View style={styles.objectives}>
       <ObjectiveCard
@@ -75,6 +81,7 @@ export function PersonalObjectives() {
 function ObjectiveCard({ label, value, title, progress, detail }: {
   label: string; value: string; title: string; progress: number; detail: string;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.objectiveCard}>
       <View style={styles.objectiveHeader}>
@@ -91,6 +98,8 @@ function ObjectiveCard({ label, value, title, progress, detail }: {
 }
 
 function Achievement({ icon, title, detail }: { icon: string; title: string; detail: string }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   return (
     <View style={styles.achievement}>
       <View style={styles.achievementIcon}><Text style={styles.achievementIconText}>{icon}</Text></View>
@@ -104,6 +113,7 @@ function Achievement({ icon, title, detail }: { icon: string; title: string; det
 }
 
 export function ActivityCalendar({ days }: { days: readonly ActivityDay[] }) {
+  const styles = useStyles();
   return (
     <View style={styles.calendar}>
       {days.map((day) => (
@@ -119,6 +129,8 @@ export function ActivityCalendar({ days }: { days: readonly ActivityDay[] }) {
 export function EvolutionChart({ values, labels, unit, exercise, change, record, goal }: {
   values: readonly number[]; labels: readonly string[]; unit: string; exercise: string; change: string; record: string; goal: number;
 }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   const max = Math.max(goal, ...values, 1);
   return (
     <View style={styles.chartCard}>
@@ -147,6 +159,8 @@ export function CommitmentList({ items, dayLabel }: {
   items: readonly { id: string; kind: string; name: string; daysFromToday: number; time: string }[];
   dayLabel: (daysFromToday: number) => string;
 }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   return (
     <View style={styles.commitments}>
       {items.map((item) => (
@@ -166,7 +180,7 @@ export function CommitmentList({ items, dayLabel }: {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   demoTag: { color: colors.accent, fontSize: 9, lineHeight: 14, fontWeight: '800', letterSpacing: 0.8 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 9 },
   sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
@@ -183,14 +197,14 @@ const styles = StyleSheet.create({
   objectiveCard: { padding: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   objectiveHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   objectiveValue: { color: colors.accent, fontSize: 14, fontWeight: '900' },
-  objectiveTrack: { height: 5, marginTop: 9, borderRadius: 4, backgroundColor: '#421719', overflow: 'hidden' },
+  objectiveTrack: { height: 5, marginTop: 9, borderRadius: 4, backgroundColor: colors.accentBadge, overflow: 'hidden' },
   objectiveFill: { height: '100%', borderRadius: 4, backgroundColor: colors.accent },
   achievementHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 3 },
   achievement: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  achievementIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: '#3A292D' },
+  achievementIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: colors.accentSurface },
   achievementIconText: { color: colors.text, fontSize: 18 },
   achievementTitle: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  achievementCheck: { color: '#A9D3B7', fontSize: 17, fontWeight: '900' },
+  achievementCheck: { color: colors.success, fontSize: 17, fontWeight: '900' },
   calendar: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
   calendarDay: { alignItems: 'center', gap: 6 },
   calendarDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.border },
@@ -210,4 +224,4 @@ const styles = StyleSheet.create({
   commitmentDay: { color: colors.accent, fontSize: 11, fontWeight: '800' },
   commitmentName: { color: colors.text, fontSize: 13, fontWeight: '700' },
   commitmentMarker: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
-});
+}));

@@ -2,8 +2,14 @@ import { createContext, useContext } from 'react';
 
 import type { RecordedTrainingSet, TrainingSet } from '@/features/training/workout';
 
+export const demoEmail = 'demo@moveup.test';
+export const defaultDemoPassword = 'moveup-demo';
+
 type DemoSession = {
   signIn: () => void;
+  signInWithPassword: (email: string, password: string) => boolean;
+  changePassword: (current: string, next: string) => boolean;
+  hasChangedPassword: boolean;
   signOut: () => void;
   sets: RecordedTrainingSet[];
   recordSet: (entry: TrainingSet, expectedCount: number) => void;

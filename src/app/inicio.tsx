@@ -13,9 +13,10 @@ import { ScannerScreen } from '@/features/main/scanner';
 import { SettingsScreen } from '@/features/main/settings';
 import { TrainingScreen } from '@/features/main/training';
 import { TrackingScreen } from '@/features/main/tracking';
-import { ui } from '@/features/training/ui';
+import { useAppTheme } from '@/components/app-theme';
 
 export default function MainScreen() {
+  const { ui } = useAppTheme();
   const pager = useRef<PagerHandle>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [scrollPosition] = useState(() => new Animated.Value(0));

@@ -5,7 +5,7 @@ import { Reveal } from '@/components/motion';
 import { useDemoSession } from '@/features/session/demo-session';
 import { exerciseCatalog } from '@/features/training/catalog';
 import { ExerciseInstructions, MuscleTags } from '@/features/training/exercise-instructions';
-import { colors, ui } from '@/features/training/ui';
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { parseTrainingSet, type TrainingSet, workout } from '@/features/training/workout';
 
 type Exercise = (typeof workout.exercises)[number];
@@ -16,6 +16,8 @@ export function TrainingScreen({ active, exerciseId, onSelectExercise, onHome }:
   onSelectExercise: (id?: string) => void;
   onHome: () => void;
 }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   const { sets, recordSet, startWorkout, startedAt, lastRecordedAt } = useDemoSession();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const position = workout.exercises.findIndex((item) => item.id === exerciseId);
@@ -117,6 +119,8 @@ function ExerciseForm({ exercise, position, sets, restFrom, active, onSave, onNe
   onNext: () => void;
   nextLabel: string;
 }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   const lastSet = sets.at(-1);
   const [reps, setReps] = useState(String(lastSet?.reps ?? exercise.reps));
   const [load, setLoad] = useState(formatLoad(lastSet?.load ?? exercise.load));
@@ -175,7 +179,7 @@ function ExerciseForm({ exercise, position, sets, restFrom, active, onSave, onNe
                     <TextInput accessibilityLabel="Carga em quilogramas" keyboardType="decimal-pad" value={load} onChangeText={setLoad} style={styles.smallInput} selectTextOnFocus />
                     <TextInput accessibilityLabel="Repetições" keyboardType="number-pad" value={reps} onChangeText={setReps} style={styles.smallInput} selectTextOnFocus />
                     <Pressable accessibilityRole="button" accessibilityLabel="Registar série" style={styles.mark} onPress={save}>
-                      <Text style={ui.buttonText}>✓</Text>
+                      <Text style={[ui.buttonText, ui.onAction]}>✓</Text>
                     </Pressable>
                   </>
                 ) : (
@@ -195,7 +199,7 @@ function ExerciseForm({ exercise, position, sets, restFrom, active, onSave, onNe
       <Reveal order={3}><RestTimer since={restFrom} active={active} /></Reveal>
       <Reveal order={4}>
         <Pressable accessibilityRole="button" onPress={onNext} style={ui.primaryButton}>
-          <Text style={ui.buttonText}>{nextLabel}</Text>
+          <Text style={[ui.buttonText, ui.onAction]}>{nextLabel}</Text>
         </Pressable>
       </Reveal>
     </>
@@ -220,11 +224,14 @@ function useElapsed(since: number | null, active: boolean, limit = Infinity) {
 }
 
 function Clock({ since, active }: { since: number; active: boolean }) {
+  const styles = useStyles();
   const elapsed = useElapsed(since, active);
   return <Text accessibilityLabel="Tempo de treino" style={styles.badge}>● {formatTime(elapsed)}</Text>;
 }
 
 function RestTimer({ since, active }: { since: number | null; active: boolean }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   const duration = 90;
   const elapsed = useElapsed(since, active, duration);
   const remaining = Math.max(0, duration - elapsed);
@@ -249,7 +256,7 @@ function formatLoad(load: number) {
   return String(load).replace('.', ',');
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   content: { gap: 14 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   toolbarTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
@@ -258,7 +265,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 31, fontWeight: '900', letterSpacing: -0.5 },
   section: { color: colors.accent, fontSize: 13, fontWeight: '800', marginBottom: 8 },
   hero: { padding: 16, gap: 8, borderRadius: 16, backgroundColor: colors.surface },
-  badge: { alignSelf: 'flex-start', color: colors.accent, backgroundColor: '#421719', paddingHorizontal: 9, paddingVertical: 6, borderRadius: 12, overflow: 'hidden', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  badge: { alignSelf: 'flex-start', color: colors.accent, backgroundColor: colors.accentBadge, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 12, overflow: 'hidden', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
   progress: { backgroundColor: colors.border, height: 6, borderRadius: 4, overflow: 'hidden' },
   progressFill: { backgroundColor: colors.accent, height: '100%' },
   cardTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
@@ -266,12 +273,12 @@ const styles = StyleSheet.create({
   series: { gap: 6 },
   seriesRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
   seriesCard: { minHeight: 46, backgroundColor: colors.surface, borderRadius: 10 },
-  activeRow: { backgroundColor: '#371416', borderWidth: 1, borderColor: '#84232A' },
+  activeRow: { backgroundColor: colors.accentSurface, borderWidth: 1, borderColor: colors.accentBorder },
   number: { color: colors.text, minWidth: 24, textAlign: 'center', fontWeight: '700' },
-  smallInput: { flex: 1, minWidth: 0, minHeight: 44, color: colors.text, backgroundColor: '#313134', borderRadius: 8, paddingHorizontal: 8, fontSize: 16 },
+  smallInput: { flex: 1, minWidth: 0, minHeight: 44, color: colors.text, backgroundColor: colors.surfaceRaised, borderRadius: 8, paddingHorizontal: 8, fontSize: 16 },
   mark: { width: 44, minHeight: 44, borderRadius: 22, backgroundColor: colors.action, justifyContent: 'center' },
   markSpace: { width: 44 },
   check: { width: 44, textAlign: 'center', color: colors.accent, fontSize: 19, fontWeight: '700' },
   rest: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, gap: 7, borderLeftWidth: 3, borderLeftColor: colors.accent },
   restTime: { color: colors.accent, fontSize: 28, fontWeight: '900', fontVariant: ['tabular-nums'] },
-});
+}));

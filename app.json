@@ -11,7 +11,7 @@
       "ios",
       "web"
     ],
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#101011",
     "web": {
       "output": "static",
@@ -19,6 +19,13 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite ao MoveUp Connect usar a fotografia que escolheres para o teu perfil.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-camera",
         {

@@ -4,7 +4,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useDemoSession } from '@/features/session/demo-session';
 import { classDateTime, getAvailabilityStatus, localDateKey } from '@/features/classes/class-schedule';
 import { useClassSchedule } from '@/features/classes/class-schedule-context';
-import { colors, ui } from '@/features/training/ui';
+import { ProfileAvatar } from '@/features/profile/profile-avatar';
+import { useAppPreferences } from '@/features/profile/profile-preferences-context';
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { workout } from '@/features/training/workout';
 
 import { demoDashboard, formatDate, getGreeting, getRelativeDayLabel } from './dashboard-data';
@@ -18,14 +20,17 @@ import {
   MetricCard,
   PersonalObjectives,
 } from './dashboard-widgets';
-import { DashboardNotifications } from './dashboard-notifications';
+import { DashboardNotifications, getDashboardNotifications } from './dashboard-notifications';
 
 export function DashboardScreen({ openSettings, openTraining, openClasses }: {
   openSettings: () => void;
   openTraining: (exerciseId?: string) => void;
   openClasses: () => void;
 }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   const { sets } = useDemoSession();
+  const { preferences, profilePhoto } = useAppPreferences();
   const { classes, enrolledClassIds } = useClassSchedule();
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const now = useMemo(() => new Date(), []);
@@ -37,7 +42,9 @@ export function DashboardScreen({ openSettings, openTraining, openClasses }: {
   ).length;
   const activityPercent = Math.min(sets.length / workout.exercises.reduce((total, exercise) => total + exercise.target, 0), 1);
   const dayLabel = (daysFromToday: number) => getRelativeDayLabel(daysFromToday, now);
-  const noticeCount: number = 2;
+  const notifications = getDashboardNotifications(preferences.notifications);
+  const noticeCount = notifications.filter((item) => item.unread).length;
+  const [firstName] = preferences.displayName.split(' ');
   const todayKey = localDateKey(now);
   const nextClass = classes.filter((session) => enrolledClassIds.includes(session.id) && classDateTime(session, session.startTime) > now)
     .sort((left, right) => classDateTime(left, left.startTime).getTime() - classDateTime(right, right.startTime).getTime())[0];
@@ -62,7 +69,7 @@ export function DashboardScreen({ openSettings, openTraining, openClasses }: {
                 </View>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Ver avisos do ginásio. ${noticeCount} avisos de demonstração.`}
+                  accessibilityLabel="Ver notificações"
                   onPress={() => setNotificationsVisible(true)}
                   style={styles.noticeButton}
                 >
@@ -71,19 +78,18 @@ export function DashboardScreen({ openSettings, openTraining, openClasses }: {
                     <View style={styles.bellBase} />
                     <View style={styles.bellClapper} />
                   </View>
-                  <View style={styles.noticeCount}><Text style={styles.noticeCountText}>{noticeCount}</Text></View>
+                  {noticeCount > 0 ? <View style={styles.noticeCount}><Text style={styles.noticeCountText}>{noticeCount}</Text></View> : null}
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Abrir perfil de demonstração de ${demoDashboard.member.fullName}`}
+                  accessibilityLabel={`Abrir perfil de demonstração de ${preferences.displayName}`}
                   onPress={openSettings}
-                  style={styles.avatar}
                 >
-                  <Text style={styles.avatarText}>{demoDashboard.member.initials}</Text>
+                  <ProfileAvatar name={preferences.displayName} photo={profilePhoto} size={46} />
                 </Pressable>
               </View>
-              <Text accessibilityRole="header" style={styles.greeting}>{getGreeting(now)}, {demoDashboard.member.firstName}</Text>
-              <Text style={styles.heroMessage}>Tens <Text style={styles.heroHighlight}>{noticeCount} {noticeCount === 1 ? 'notificação' : 'notificações'}</Text> por ver.</Text>
+              <Text accessibilityRole="header" style={styles.greeting}>{getGreeting(now)}, {firstName}</Text>
+              {noticeCount > 0 ? <Text style={styles.heroMessage}>Tens <Text style={styles.heroHighlight}>{noticeCount} {noticeCount === 1 ? 'notificação' : 'notificações'}</Text> por ver.</Text> : null}
               {nextClass ? (
                 <View style={styles.nextClass}>
                   <View style={styles.nextClassAccent} />
@@ -216,7 +222,7 @@ export function DashboardScreen({ openSettings, openTraining, openClasses }: {
           <Text style={styles.disclaimer}>Os dados de atividade, aulas, notificações, objetivos e compromissos são fictícios. As áreas de inscrições e histórico ainda não estão disponíveis.</Text>
         </View>
       </ScrollView>
-      <DashboardNotifications visible={notificationsVisible} onClose={() => setNotificationsVisible(false)} />
+      <DashboardNotifications visible={notificationsVisible} notifications={notifications} onClose={() => setNotificationsVisible(false)} />
     </View>
   );
 }
@@ -226,7 +232,7 @@ function dateFromClass(dateKey: string): Date {
   return new Date(year, month - 1, day);
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   scrollContent: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 26 },
   content: { gap: 21 },
   hero: { minHeight: 240, padding: 20, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: colors.accent, justifyContent: 'space-between' },
@@ -248,9 +254,7 @@ const styles = StyleSheet.create({
   bellBase: { position: 'absolute', bottom: 3, width: 18, height: 2, borderRadius: 1, backgroundColor: colors.text },
   bellClapper: { position: 'absolute', bottom: 0, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.text },
   noticeCount: { position: 'absolute', top: 3, right: 3, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.surface },
-  noticeCountText: { color: colors.text, fontSize: 8, fontWeight: '800', textAlign: 'center' },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#260F11', borderWidth: 1.5, borderColor: colors.action, justifyContent: 'center', alignItems: 'center' },
-  avatarText: { color: colors.text, fontSize: 14, fontWeight: '800' },
+  noticeCountText: { color: colors.onAccent, fontSize: 8, fontWeight: '800', textAlign: 'center' },
   stack: { gap: 6 },
   surfaceCard: { padding: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   metricsGrid: { gap: 0 },
@@ -283,8 +287,8 @@ const styles = StyleSheet.create({
   trainingBody: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   trainingTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
   trainingButton: { minHeight: 40, paddingHorizontal: 12, borderRadius: 9, backgroundColor: colors.action, justifyContent: 'center' },
-  trainingButtonText: { color: colors.text, fontSize: 12, fontWeight: '800' },
-  trainingTrack: { height: 5, borderRadius: 4, backgroundColor: '#421719', overflow: 'hidden' },
+  trainingButtonText: { color: colors.onAction, fontSize: 12, fontWeight: '800' },
+  trainingTrack: { height: 5, borderRadius: 4, backgroundColor: colors.accentBadge, overflow: 'hidden' },
   trainingFill: { height: '100%', backgroundColor: colors.accent, borderRadius: 4 },
   disclaimer: { color: colors.muted, fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: -7 },
-});
+}));

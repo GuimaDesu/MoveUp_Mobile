@@ -1,14 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Animated, I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
+import { MainNavigationIcon } from '@/components/main-navigation-icon';
 import { mainTabs, type MainTab } from '@/features/main/main-tabs';
-import { colors } from '@/features/training/ui';
 
 export function MainNavigation({ active, position, onSelect }: {
   active: MainTab;
   position: number | Animated.AnimatedInterpolation<number>;
   onSelect: (tab: MainTab) => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const [barWidth, setBarWidth] = useState(0);
   const tabWidth = barWidth / mainTabs.length;
   const step = I18nManager.isRTL ? -tabWidth : tabWidth;
@@ -46,7 +49,6 @@ export function MainNavigation({ active, position, onSelect }: {
         )}
         {mainTabs.map(({ title, id, icon }, index) => {
           const selected = id === active;
-          const iconStyle = [styles.icon, id === 'scanner' && styles.scan];
           return (
             <Pressable
               key={id}
@@ -60,7 +62,7 @@ export function MainNavigation({ active, position, onSelect }: {
             >
               <View style={styles.tabContent}>
                 <View style={styles.iconSlot}>
-                  <Text accessible={false} style={iconStyle}>{icon}</Text>
+                  <MainNavigationIcon name={icon} color={icon === 'scan' ? colors.accentStrong : colors.muted} />
                 </View>
                 <Text style={styles.label}>{title}</Text>
                 <Animated.View
@@ -71,7 +73,7 @@ export function MainNavigation({ active, position, onSelect }: {
                   style={[StyleSheet.absoluteFill, styles.tabContent, { opacity: highlightOpacities[index] }]}
                 >
                   <View style={styles.iconSlot}>
-                    <Text style={[iconStyle, styles.selected]}>{icon}</Text>
+                    <MainNavigationIcon name={icon} color={colors.accentSelected} />
                   </View>
                   <Text style={[styles.label, styles.selected]}>{title}</Text>
                 </Animated.View>
@@ -84,22 +86,20 @@ export function MainNavigation({ active, position, onSelect }: {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   surface: {
-    backgroundColor: '#1C1C1E',
+    backgroundColor: colors.surfaceLow,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     paddingHorizontal: 8,
   },
   bar: { width: '100%', maxWidth: 525, alignSelf: 'center', flexDirection: 'row' },
   indicatorTrack: { position: 'absolute', top: 6, start: 0, alignItems: 'center' },
-  indicator: { width: '76%', maxWidth: 54, height: 32, borderRadius: 16, backgroundColor: '#3A2429' },
+  indicator: { width: '76%', maxWidth: 54, height: 32, borderRadius: 16, backgroundColor: colors.accentSurface },
   tab: { flex: 1, minHeight: 60, paddingHorizontal: 2, paddingTop: 6, paddingBottom: 8 },
   tabContent: { gap: 3, alignItems: 'center' },
   iconSlot: { minHeight: 32, justifyContent: 'center', alignItems: 'center' },
-  icon: { color: colors.muted, fontSize: 23, lineHeight: 28, textAlign: 'center' },
   label: { color: colors.muted, fontSize: 11, fontWeight: '600', textAlign: 'center' },
-  scan: { color: '#FF9296', fontWeight: '700' },
-  selected: { color: '#FF7378' },
+  selected: { color: colors.accentSelected },
   pressed: { opacity: 0.6 },
-});
+}));

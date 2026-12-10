@@ -4,11 +4,6 @@ export type ActivityDay = {
 };
 
 export const demoDashboard = {
-  member: {
-    firstName: 'Tomás',
-    fullName: 'Tomás Lima',
-    initials: 'TL',
-  },
   notices: [
     {
       id: 'saturday-hours',

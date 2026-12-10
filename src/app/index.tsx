@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useDemoSession } from '@/features/session/demo-session';
-import { colors, ui } from '@/features/training/ui';
-
-const demoEmail = 'demo@moveup.test';
-const demoPassword = 'moveup-demo';
+import { defaultDemoPassword, demoEmail, useDemoSession } from '@/features/session/demo-session';
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
 export default function HomeScreen() {
-  const { signIn } = useDemoSession();
+  const styles = useStyles();
+  const { colors, ui } = useAppTheme();
+  const { signIn, signInWithPassword, hasChangedPassword } = useDemoSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -23,11 +22,9 @@ export default function HomeScreen() {
   }
 
   function submit() {
-    if (email.trim().toLowerCase() === demoEmail && password === demoPassword) {
-      enterDemo();
-      return;
+    if (!signInWithPassword(email, password)) {
+      setError('Confirma os dados da conta de teste ou abre a demonstração diretamente.');
     }
-    setError('Confirma os dados da conta de teste ou abre a demonstração diretamente.');
   }
 
   return (
@@ -92,7 +89,7 @@ export default function HomeScreen() {
 
             {error ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{error}</Text> : null}
             <Pressable accessibilityRole="button" onPress={submit} style={ui.primaryButton}>
-              <Text style={ui.buttonText}>ENTRAR</Text>
+              <Text style={[ui.buttonText, ui.onAction]}>ENTRAR</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={enterDemo} style={ui.secondaryButton}>
               <Text style={ui.buttonText}>Experimentar demonstração</Text>
@@ -101,12 +98,12 @@ export default function HomeScreen() {
               accessibilityRole="button"
               onPress={() => {
                 setEmail(demoEmail);
-                setPassword(demoPassword);
+                setPassword(hasChangedPassword ? '' : defaultDemoPassword);
                 setError('');
               }}
               style={styles.fill}
             >
-              <Text style={ui.muted}>Preencher com dados de teste</Text>
+              <Text style={ui.muted}>{hasChangedPassword ? 'Preencher email de teste' : 'Preencher com dados de teste'}</Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -115,8 +112,8 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  accent: { position: 'absolute', top: -110, right: -115, width: 290, height: 290, borderRadius: 145, backgroundColor: '#260F11' },
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
+  accent: { position: 'absolute', top: -110, right: -115, width: 290, height: 290, borderRadius: 145, backgroundColor: colors.accentWash },
   scroll: { justifyContent: 'center' },
   content: { gap: 14 },
   brand: { color: colors.text, fontSize: 52, fontWeight: '900', letterSpacing: -3 },
@@ -125,4 +122,4 @@ const styles = StyleSheet.create({
   passwordRow: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, alignItems: 'stretch' },
   reveal: { minWidth: 76, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10 },
   fill: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-});
+}));

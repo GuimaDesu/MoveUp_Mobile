@@ -4,9 +4,11 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Reveal } from '@/components/motion';
 import { muscleGroups, searchExercises } from '@/features/training/catalog';
 import { ExerciseInstructions } from '@/features/training/exercise-instructions';
-import { colors, ui } from '@/features/training/ui';
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
 export function ExerciseCatalogScreen({ openScanner }: { openScanner: () => void }) {
+  const styles = useStyles();
+  const { colors, ui } = useAppTheme();
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<(typeof muscleGroups)[number]>('Todos');
   const [expanded, setExpanded] = useState<string>();
@@ -39,7 +41,7 @@ export function ExerciseCatalogScreen({ openScanner }: { openScanner: () => void
                   onPress={() => setGroup(item)}
                   style={[styles.chip, group === item && styles.selected]}
                 >
-                  <Text style={ui.buttonText}>{item}</Text>
+                  <Text style={[ui.buttonText, group === item && ui.onAction]}>{item}</Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -79,7 +81,7 @@ export function ExerciseCatalogScreen({ openScanner }: { openScanner: () => void
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   content: { gap: 12 },
   heading: { color: colors.text, fontSize: 32, fontWeight: '900', marginBottom: 10 },
   filters: { gap: 8 },
@@ -93,4 +95,4 @@ const styles = StyleSheet.create({
   scan: { alignItems: 'center', justifyContent: 'center', minWidth: 52, minHeight: 58, backgroundColor: colors.background, borderRadius: 12 },
   scanIcon: { color: colors.accent, fontSize: 24, fontWeight: '800' },
   scanLabel: { color: colors.accent, fontSize: 11, fontWeight: '700' },
-});
+}));

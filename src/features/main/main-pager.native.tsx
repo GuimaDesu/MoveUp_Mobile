@@ -2,13 +2,15 @@ import { useImperativeHandle, useMemo, useRef } from 'react';
 import { Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
 import PagerView from 'react-native-pager-view';
 
-import { colors, ui } from '@/features/training/ui';
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
 import { mainTabs, type PagerProps } from './main-tabs';
 
 const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 
 export function MainPager({ ref, activeIndex, pages, onSelect, scrollPosition, scrollOffset }: PagerProps) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   const pager = useRef<PagerView>(null);
   const onPageScroll = useMemo(() => Animated.event(
     [{ nativeEvent: { position: scrollPosition, offset: scrollOffset } }],
@@ -50,6 +52,6 @@ export function MainPager({ ref, activeIndex, pages, onSelect, scrollPosition, s
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   page: { width: '100%', height: '100%', backgroundColor: colors.background },
-});
+}));

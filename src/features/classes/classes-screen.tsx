@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors, ui } from '@/features/training/ui';
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
 import { canCancelEnrollment, dateFromKey, getAvailabilityStatus, localDateKey, type AvailabilityStatus, type ClassDefinition } from './class-schedule';
 import { useClassSchedule } from './class-schedule-context';
@@ -18,6 +18,8 @@ const statusLabels: Record<AvailabilityStatus, string> = {
 };
 
 export function ClassesScreen() {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   const { classes, enrolledClassIds, waitlistedClassIds, enroll, cancel, toggleWaitlist } = useClassSchedule();
   const days = useMemo(() => Array.from({ length: 14 }, (_, offset) => {
     const date = new Date();
@@ -88,6 +90,8 @@ function ClassCard({ session, enrolled, waiting, onEnroll, onCancel, onToggleWai
   onCancel: () => void;
   onToggleWaitlist: () => void;
 }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
   const now = new Date();
   const status = getAvailabilityStatus(session, enrolled, now);
   const spaces = Math.max(0, session.capacity - session.participants);
@@ -150,7 +154,7 @@ function ClassCard({ session, enrolled, waiting, onEnroll, onCancel, onToggleWai
         onPress={action}
         style={({ pressed }) => [styles.action, status === 'full' && styles.secondaryAction, !enabled && styles.disabledAction, pressed && enabled && styles.pressed]}
       >
-        <Text style={[styles.actionText, status === 'full' && styles.secondaryActionText]}>{buttonLabel}</Text>
+        <Text style={[styles.actionText, !enabled && styles.disabledActionText, status === 'full' && styles.secondaryActionText]}>{buttonLabel}</Text>
       </Pressable>
       {status === 'full' && waiting ? <Text style={styles.demoNotice}>Os avisos de vagas são demonstrativos; não são enviados em tempo real.</Text> : null}
     </View>
@@ -166,13 +170,13 @@ function formatTime(date: Date): string {
   return date.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 28 },
   heading: { color: colors.text, fontSize: 30, lineHeight: 36, fontWeight: '900' },
   subtitle: { color: colors.muted, fontSize: 13, marginTop: 2 },
   days: { gap: 8, paddingVertical: 16 },
   day: { width: 56, minHeight: 76, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  daySelected: { backgroundColor: '#3A2429', borderColor: colors.accent },
+  daySelected: { backgroundColor: colors.accentSurface, borderColor: colors.accent },
   dayName: { color: colors.muted, fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
   dayNumber: { color: colors.text, fontSize: 18, fontWeight: '800' },
   dayTextSelected: { color: colors.text },
@@ -186,15 +190,15 @@ const styles = StyleSheet.create({
   activityEmoji: { fontSize: 23 },
   activity: { color: colors.text, fontSize: 16, fontWeight: '800' },
   instructor: { color: colors.muted, fontSize: 11, marginTop: 2 },
-  status: { color: colors.text, fontSize: 9, lineHeight: 13, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: '#34383D', overflow: 'hidden' },
-  status_opens_later: { color: colors.muted, backgroundColor: '#34383D' },
-  status_available: { color: '#A9D3B7', backgroundColor: '#252C28' },
-  status_last_spots: { color: '#FFD36A', backgroundColor: '#342C1D' },
-  status_full: { color: '#FF9296', backgroundColor: '#3B2528' },
-  status_enrolled: { color: colors.accent, backgroundColor: '#3A2429' },
+  status: { color: colors.text, fontSize: 9, lineHeight: 13, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: colors.neutralBadge, overflow: 'hidden' },
+  status_opens_later: { color: colors.muted, backgroundColor: colors.neutralBadge },
+  status_available: { color: colors.success, backgroundColor: colors.successSurface },
+  status_last_spots: { color: colors.warning, backgroundColor: colors.warningSurface },
+  status_full: { color: colors.accentStrong, backgroundColor: colors.accentSurface },
+  status_enrolled: { color: colors.accent, backgroundColor: colors.accentSurface },
   status_closed: { color: colors.muted },
-  status_in_progress: { color: '#FFD36A', backgroundColor: '#342C1D' },
-  status_cancelled: { color: colors.muted, backgroundColor: '#34383D' },
+  status_in_progress: { color: colors.warning, backgroundColor: colors.warningSurface },
+  status_cancelled: { color: colors.muted, backgroundColor: colors.neutralBadge },
   timeRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   time: { color: colors.text, fontSize: 19, fontWeight: '900' },
   duration: { color: colors.muted, fontSize: 11 },
@@ -203,16 +207,17 @@ const styles = StyleSheet.create({
   capacityRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 2 },
   capacity: { color: colors.muted, fontSize: 10 },
   spaces: { color: colors.text, fontSize: 10, fontWeight: '700' },
-  progressTrack: { height: 4, borderRadius: 2, backgroundColor: '#3A3537', overflow: 'hidden' },
+  progressTrack: { height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 2, backgroundColor: colors.accent },
   deadline: { color: colors.muted, fontSize: 10 },
   waitingNote: { color: colors.muted, fontSize: 10, lineHeight: 14 },
   action: { minHeight: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.action },
   secondaryAction: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
-  actionText: { color: colors.text, fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  actionText: { color: colors.onAction, fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  disabledActionText: { color: colors.muted },
   secondaryActionText: { color: colors.accent },
   disabledAction: { backgroundColor: colors.background },
   pressed: { opacity: 0.7 },
   demoNotice: { color: colors.muted, fontSize: 9, lineHeight: 13 },
   disclaimer: { color: colors.muted, fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 12 },
-});
+}));

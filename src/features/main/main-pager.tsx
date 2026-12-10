@@ -1,11 +1,12 @@
 import { useImperativeHandle } from 'react';
 import { View } from 'react-native';
 
-import { ui } from '@/features/training/ui';
+import { useAppTheme } from '@/components/app-theme';
 
 import { mainTabs, type PagerProps } from './main-tabs';
 
 export function MainPager({ ref, activeIndex, pages, onSelect }: PagerProps) {
+  const { ui } = useAppTheme();
   useImperativeHandle(ref, () => ({ goTo: onSelect }), [onSelect]);
 
   return (

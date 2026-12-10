@@ -5,9 +5,11 @@ import { Animated, AppState, Linking, Platform, Pressable, ScrollView, StyleShee
 import { Reveal, useReducedMotion } from '@/components/motion';
 import { type EquipmentExercise, findEquipment } from '@/features/training/catalog';
 import { ExerciseInstructions, MuscleTags } from '@/features/training/exercise-instructions';
-import { colors, ui } from '@/features/training/ui';
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
 export function ScannerScreen({ active, onBack }: { active: boolean; onBack: () => void }) {
+  const styles = useStyles();
+  const { colors, ui } = useAppTheme();
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const [appActive, setAppActive] = useState(() => AppState.currentState !== 'background');
   const [equipment, setEquipment] = useState<EquipmentExercise>();
@@ -103,7 +105,7 @@ export function ScannerScreen({ active, onBack }: { active: boolean; onBack: () 
                   }]} />}
                   {!permission?.granted && (
                     <Pressable accessibilityRole="button" onPress={enableCamera} style={ui.primaryButton}>
-                      <Text style={ui.buttonText}>Permitir acesso à câmara</Text>
+                      <Text style={[ui.buttonText, ui.onAction]}>Permitir acesso à câmara</Text>
                     </Pressable>
                   )}
                 </View>
@@ -150,7 +152,7 @@ export function ScannerScreen({ active, onBack }: { active: boolean; onBack: () 
                 <MuscleTags muscles={equipment.muscles} />
                 <ExerciseInstructions exercise={equipment} />
                 <Pressable accessibilityRole="button" onPress={reset} style={ui.primaryButton}>
-                  <Text style={ui.buttonText}>Ler outro código</Text>
+                  <Text style={[ui.buttonText, ui.onAction]}>Ler outro código</Text>
                 </Pressable>
               </View>
             </Reveal>
@@ -161,13 +163,13 @@ export function ScannerScreen({ active, onBack }: { active: boolean; onBack: () 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   content: { gap: 12 },
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   heading: { color: colors.text, fontSize: 26, fontWeight: '900', marginBottom: 5 },
-  preview: { height: 245, borderRadius: 18, overflow: 'hidden', backgroundColor: '#080809', justifyContent: 'center', alignItems: 'center' },
+  preview: { height: 245, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
   frame: { position: 'absolute', width: 184, height: 184, borderWidth: 2, borderColor: colors.accent, borderRadius: 20 },
   beam: { position: 'absolute', width: 172, height: 2, borderRadius: 1, backgroundColor: colors.accent },
   scanning: { color: colors.accent, fontSize: 12, fontWeight: '800', paddingVertical: 5 },
-  result: { backgroundColor: '#19191B', borderRadius: 18, padding: 16, gap: 10 },
-});
+  result: { backgroundColor: colors.surfaceLow, borderRadius: 18, padding: 16, gap: 10 },
+}));
