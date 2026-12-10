@@ -3,7 +3,12 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { createThemedStyles } from '@/components/app-theme';
 
-export function ProfileAvatar({ name, photo, size }: { name: string; photo: string | null; size: number }) {
+export function ProfileAvatar({ name, photo, size, cornerRadius = size / 2 }: {
+  name: string;
+  photo: string | null;
+  size: number;
+  cornerRadius?: number;
+}) {
   const styles = useStyles();
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const parts = name.split(' ');
@@ -15,7 +20,7 @@ export function ProfileAvatar({ name, photo, size }: { name: string; photo: stri
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       aria-hidden
-      style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}
+      style={[styles.avatar, { width: size, height: size, borderRadius: cornerRadius }]}
     >
       {photo && photo !== failedPhoto ? (
         <Image source={{ uri: photo }} resizeMode="cover" style={styles.photo} onError={() => setFailedPhoto(photo)} />

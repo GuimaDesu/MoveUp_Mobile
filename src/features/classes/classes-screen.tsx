@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
+import { TabScrollView } from '@/components/tab-scroll-view';
 
 import { canCancelEnrollment, dateFromKey, getAvailabilityStatus, localDateKey, type AvailabilityStatus, type ClassDefinition } from './class-schedule';
 import { useClassSchedule } from './class-schedule-context';
@@ -17,7 +18,7 @@ const statusLabels: Record<AvailabilityStatus, string> = {
   cancelled: 'Cancelada',
 };
 
-export function ClassesScreen() {
+export function ClassesScreen({ scrollY }: { scrollY: Animated.Value }) {
   const styles = useStyles();
   const { ui } = useAppTheme();
   const { classes, enrolledClassIds, waitlistedClassIds, enroll, cancel, toggleWaitlist } = useClassSchedule();
@@ -33,8 +34,8 @@ export function ClassesScreen() {
     .sort((left, right) => left.startTime.localeCompare(right.startTime));
 
   return (
-    <View style={ui.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <View style={ui.flex}>
+      <TabScrollView scrollY={scrollY} showsVerticalScrollIndicator={false}>
         <View style={ui.column}>
           <Text accessibilityRole="header" style={styles.heading}>Aulas</Text>
           <Text style={styles.subtitle}>Escolhe um dia e reserva a tua aula.</Text>
@@ -77,7 +78,7 @@ export function ClassesScreen() {
           }) : <Text style={styles.empty}>Não há aulas disponíveis neste dia.</Text>}
           <Text style={styles.disclaimer}>Horários e inscrições são dados de demonstração e ainda não são sincronizados com o ginásio.</Text>
         </View>
-      </ScrollView>
+      </TabScrollView>
     </View>
   );
 }
@@ -171,20 +172,19 @@ function formatTime(date: Date): string {
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  content: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 28 },
   heading: { color: colors.text, fontSize: 30, lineHeight: 36, fontWeight: '900' },
   subtitle: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  days: { gap: 8, paddingVertical: 16 },
-  day: { width: 56, minHeight: 76, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  days: { gap: 7, paddingVertical: 11 },
+  day: { width: 54, minHeight: 68, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   daySelected: { backgroundColor: colors.accentSurface, borderColor: colors.accent },
   dayName: { color: colors.muted, fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
   dayNumber: { color: colors.text, fontSize: 18, fontWeight: '800' },
   dayTextSelected: { color: colors.text },
   dayDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: 'transparent' },
   dayDotActive: { backgroundColor: colors.accent },
-  selectedDate: { color: colors.text, fontSize: 16, fontWeight: '800', textTransform: 'capitalize', marginBottom: 10 },
+  selectedDate: { color: colors.text, fontSize: 16, fontWeight: '800', textTransform: 'capitalize', marginBottom: 8 },
   empty: { color: colors.muted, backgroundColor: colors.surface, borderRadius: 12, padding: 18, textAlign: 'center' },
-  card: { padding: 13, marginBottom: 10, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, gap: 8 },
+  card: { padding: 12, marginBottom: 8, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, gap: 7 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   activityIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.background },
   activityEmoji: { fontSize: 23 },
@@ -211,7 +211,7 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 2, backgroundColor: colors.accent },
   deadline: { color: colors.muted, fontSize: 10 },
   waitingNote: { color: colors.muted, fontSize: 10, lineHeight: 14 },
-  action: { minHeight: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.action },
+  action: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.action },
   secondaryAction: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
   actionText: { color: colors.onAction, fontSize: 12, fontWeight: '800', textAlign: 'center' },
   disabledActionText: { color: colors.muted },

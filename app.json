@@ -38,7 +38,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#101011"
+          "backgroundColor": "#101011",
+          "image": "./assets/brand/launch-drop.png",
+          "imageWidth": 24,
+          "resizeMode": "contain"
         }
       ],
       "expo-status-bar"

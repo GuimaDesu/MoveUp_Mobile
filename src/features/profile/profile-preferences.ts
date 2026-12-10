@@ -1,9 +1,16 @@
 export type NotificationCategory = 'gym' | 'classes' | 'coaching';
 
+const homeSectionIds = ['entryCode', 'objectives', 'evolution'] as const;
+export type HomeSectionId = (typeof homeSectionIds)[number];
+export type HomeSection = { id: HomeSectionId; visible: boolean };
+
+const defaultHomeSections: readonly HomeSection[] = homeSectionIds.map((id) => ({ id, visible: true }));
+
 export type AppPreferences = {
   displayName: string;
   theme: 'dark' | 'light';
   notifications: Record<NotificationCategory, boolean>;
+  homeSections: readonly HomeSection[];
 };
 
 export const demoCustomerNumber = '0001';
@@ -12,6 +19,7 @@ export const defaultPreferences: AppPreferences = {
   displayName: 'Tomás Lima',
   theme: 'dark',
   notifications: { gym: true, classes: true, coaching: true },
+  homeSections: defaultHomeSections,
 };
 
 export function normalizeDisplayName(value: string) {
@@ -20,6 +28,22 @@ export function normalizeDisplayName(value: string) {
 
 export function isDisplayNameValid(value: string) {
   return value.length >= 2 && value.length <= 50 && !/[\p{Cc}\p{Cf}]/u.test(value);
+}
+
+function readHomeSections(value: unknown): readonly HomeSection[] {
+  if (!Array.isArray(value)) return defaultHomeSections;
+
+  const sections = new Map<HomeSectionId, HomeSection>();
+  const entries: unknown[] = value;
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object' || !('id' in entry) || !('visible' in entry)) continue;
+    const id = homeSectionIds.find((sectionId) => sectionId === entry.id);
+    if (id && typeof entry.visible === 'boolean' && !sections.has(id)) {
+      sections.set(id, { id, visible: entry.visible });
+    }
+  }
+
+  return [...sections.values(), ...defaultHomeSections.filter(({ id }) => !sections.has(id))];
 }
 
 export function readPreferences(value: string | null): AppPreferences {
@@ -32,6 +56,7 @@ export function readPreferences(value: string | null): AppPreferences {
   return {
     displayName: isDisplayNameValid(displayName) ? displayName : defaultPreferences.displayName,
     theme: saved?.theme === 'light' ? 'light' : 'dark',
+    homeSections: readHomeSections(saved?.homeSections),
     notifications: {
       gym: typeof notifications?.gym === 'boolean' ? notifications.gym : defaultPreferences.notifications.gym,
       classes: typeof notifications?.classes === 'boolean' ? notifications.classes : defaultPreferences.notifications.classes,

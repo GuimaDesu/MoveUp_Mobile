@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { defaultPreferences, demoCustomerNumber, readPreferences, type AppPreferences } from './profile-preferences';
+import { defaultPreferences, demoCustomerNumber, readPreferences, type AppPreferences, type HomeSection } from './profile-preferences';
 import { readTrainingProfile, type TrainingProfile } from './training-profile';
 
 const storageKey = `@moveup/demo/${demoCustomerNumber}/preferences`;
@@ -15,6 +15,7 @@ type PreferencesContextValue = {
   ready: boolean;
   storageError: boolean;
   updatePreferences: (update: (current: AppPreferences) => AppPreferences) => void;
+  saveHomeSections: (homeSections: readonly HomeSection[]) => Promise<void>;
   saveProfilePhoto: (photo: string | null) => Promise<void>;
   saveTrainingProfile: (profile: TrainingProfile) => Promise<void>;
 };
@@ -49,16 +50,26 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, []);
 
+  const queuePreferenceWrite = useCallback((write: () => Promise<void>) => {
+    const operation = pendingWrite.current.then(write).then(() => setStorageError(false));
+    pendingWrite.current = operation.catch(() => setStorageError(true));
+    return operation;
+  }, []);
+
   const updatePreferences = useCallback((update: (current: AppPreferences) => AppPreferences) => {
     const next = update(currentPreferences.current);
     currentPreferences.current = next;
     setPreferences(next);
 
-    pendingWrite.current = pendingWrite.current.then(async () => {
-      await AsyncStorage.setItem(storageKey, JSON.stringify(next));
-      setStorageError(false);
-    }).catch(() => setStorageError(true));
-  }, []);
+    void queuePreferenceWrite(() => AsyncStorage.setItem(storageKey, JSON.stringify(currentPreferences.current)));
+  }, [queuePreferenceWrite]);
+
+  const saveHomeSections = useCallback((homeSections: readonly HomeSection[]) => queuePreferenceWrite(async () => {
+    await AsyncStorage.setItem(storageKey, JSON.stringify({ ...currentPreferences.current, homeSections }));
+    const next = { ...currentPreferences.current, homeSections };
+    currentPreferences.current = next;
+    setPreferences(next);
+  }), [queuePreferenceWrite]);
 
   const saveProfilePhoto = useCallback(async (photo: string | null) => {
     if (photo) await AsyncStorage.setItem(profilePhotoKey, photo);
@@ -73,8 +84,8 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({
     preferences, profilePhoto, trainingProfile, ready, storageError,
-    updatePreferences, saveProfilePhoto, saveTrainingProfile,
-  }), [preferences, profilePhoto, trainingProfile, ready, storageError, updatePreferences, saveProfilePhoto, saveTrainingProfile]);
+    updatePreferences, saveHomeSections, saveProfilePhoto, saveTrainingProfile,
+  }), [preferences, profilePhoto, trainingProfile, ready, storageError, updatePreferences, saveHomeSections, saveProfilePhoto, saveTrainingProfile]);
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }

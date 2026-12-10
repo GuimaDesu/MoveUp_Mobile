@@ -1,13 +1,14 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, AppState, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Reveal, useReducedMotion } from '@/components/motion';
 import { type EquipmentExercise, findEquipment } from '@/features/training/catalog';
 import { ExerciseInstructions, MuscleTags } from '@/features/training/exercise-instructions';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
+import { TabScrollView } from '@/components/tab-scroll-view';
 
-export function ScannerScreen({ active, onBack }: { active: boolean; onBack: () => void }) {
+export function ScannerScreen({ active, scrollY, onBack }: { active: boolean; scrollY: Animated.Value; onBack: () => void }) {
   const styles = useStyles();
   const { colors, ui } = useAppTheme();
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
@@ -75,8 +76,8 @@ export function ScannerScreen({ active, onBack }: { active: boolean; onBack: () 
   }
 
   return (
-    <View style={ui.screen}>
-      <ScrollView contentContainerStyle={ui.scroll} keyboardShouldPersistTaps="handled">
+    <View style={ui.flex}>
+      <TabScrollView scrollY={scrollY} keyboardShouldPersistTaps="handled">
         <View style={[ui.column, styles.content]}>
           <Reveal>
             <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
@@ -158,16 +159,16 @@ export function ScannerScreen({ active, onBack }: { active: boolean; onBack: () 
             </Reveal>
           )}
         </View>
-      </ScrollView>
+      </TabScrollView>
     </View>
   );
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  content: { gap: 12 },
+  content: { gap: 10 },
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   heading: { color: colors.text, fontSize: 26, fontWeight: '900', marginBottom: 5 },
-  preview: { height: 245, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
+  preview: { height: 224, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.surfaceLow, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', alignItems: 'center' },
   frame: { position: 'absolute', width: 184, height: 184, borderWidth: 2, borderColor: colors.accent, borderRadius: 20 },
   beam: { position: 'absolute', width: 172, height: 2, borderRadius: 1, backgroundColor: colors.accent },
   scanning: { color: colors.accent, fontSize: 12, fontWeight: '800', paddingVertical: 5 },

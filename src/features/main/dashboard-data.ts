@@ -1,9 +1,13 @@
-export type ActivityDay = {
-  label: string;
-  state: 'training' | 'class' | 'rest' | 'planned' | 'empty';
+import type { HomeSectionId } from '@/features/profile/profile-preferences';
+
+export const homeSectionLabels: Record<HomeSectionId, string> = {
+  entryCode: 'Código de entrada',
+  objectives: 'Os teus objetivos',
+  evolution: 'Evolução pessoal',
 };
 
 export const demoDashboard = {
+  entryCode: '4827',
   notices: [
     {
       id: 'saturday-hours',
@@ -20,22 +24,6 @@ export const demoDashboard = {
       dateLabel: 'Novidade',
     },
   ],
-  activity: {
-    gymDays: 3,
-    workouts: 3,
-    classesAttended: 2,
-    classesMissed: 0,
-    weeklyGoal: 4,
-    week: [
-      { label: '2.ª', state: 'training' },
-      { label: '3.ª', state: 'rest' },
-      { label: '4.ª', state: 'class' },
-      { label: '5.ª', state: 'training' },
-      { label: '6.ª', state: 'planned' },
-      { label: 'Sáb', state: 'rest' },
-      { label: 'Dom', state: 'empty' },
-    ] satisfies ActivityDay[],
-  },
   evolution: {
     exercise: 'Supino reto',
     unit: 'kg',
@@ -45,28 +33,7 @@ export const demoDashboard = {
     personalRecord: '50 kg',
     goal: 55,
   },
-  commitments: [
-    { id: 'trainer', kind: 'Personal trainer', name: 'Sessão com a Inês', daysFromToday: 2, time: '09:00' },
-    { id: 'nutrition', kind: 'Nutrição', name: 'Consulta de acompanhamento', daysFromToday: 4, time: '12:30' },
-    { id: 'assessment', kind: 'Avaliação física', name: 'Reavaliação trimestral', daysFromToday: 7, time: '17:00' },
-  ],
 } as const;
-
-export function getGreeting(date: Date): string {
-  const hour = date.getHours();
-  if (hour < 12) return 'Bom dia';
-  if (hour < 19) return 'Boa tarde';
-  return 'Boa noite';
-}
-
-export function getRelativeDayLabel(daysFromToday: number, now = new Date()): string {
-  if (daysFromToday === 0) return 'Hoje';
-  if (daysFromToday === 1) return 'Amanhã';
-
-  const date = new Date(now);
-  date.setDate(date.getDate() + daysFromToday);
-  return new Intl.DateTimeFormat('pt-PT', { weekday: 'long' }).format(date);
-}
 
 export function formatDate(date: Date): string {
   const value = new Intl.DateTimeFormat('pt-PT', {

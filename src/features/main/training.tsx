@@ -1,17 +1,19 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { type Animated, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Reveal } from '@/components/motion';
 import { useDemoSession } from '@/features/session/demo-session';
 import { exerciseCatalog } from '@/features/training/catalog';
 import { ExerciseInstructions, MuscleTags } from '@/features/training/exercise-instructions';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
+import { TabScrollView } from '@/components/tab-scroll-view';
 import { parseTrainingSet, type TrainingSet, workout } from '@/features/training/workout';
 
 type Exercise = (typeof workout.exercises)[number];
 
-export function TrainingScreen({ active, exerciseId, onSelectExercise, onHome }: {
+export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, onHome }: {
   active: boolean;
+  scrollY: Animated.Value;
   exerciseId?: string;
   onSelectExercise: (id?: string) => void;
   onHome: () => void;
@@ -19,7 +21,7 @@ export function TrainingScreen({ active, exerciseId, onSelectExercise, onHome }:
   const styles = useStyles();
   const { ui } = useAppTheme();
   const { sets, recordSet, startWorkout, startedAt, lastRecordedAt } = useDemoSession();
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroll = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const position = workout.exercises.findIndex((item) => item.id === exerciseId);
   const exercise = workout.exercises[position];
   const next = workout.exercises[position + 1];
@@ -41,9 +43,9 @@ export function TrainingScreen({ active, exerciseId, onSelectExercise, onHome }:
   }
 
   return (
-    <View style={ui.screen}>
+    <View style={ui.flex}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={ui.flex}>
-        <ScrollView ref={scroll} contentContainerStyle={ui.scroll} keyboardShouldPersistTaps="handled">
+        <TabScrollView ref={scroll} scrollY={scrollY} keyboardShouldPersistTaps="handled">
           <View style={[ui.column, styles.content]}>
             <Reveal>
               <View style={styles.toolbar}>
@@ -103,7 +105,7 @@ export function TrainingScreen({ active, exerciseId, onSelectExercise, onHome }:
               </>
             )}
           </View>
-        </ScrollView>
+        </TabScrollView>
       </KeyboardAvoidingView>
     </View>
   );
@@ -257,7 +259,7 @@ function formatLoad(load: number) {
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  content: { gap: 14 },
+  content: { gap: 11 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   toolbarTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
   back: { minHeight: 44, justifyContent: 'center', paddingRight: 8 },

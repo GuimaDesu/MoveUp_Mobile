@@ -1,14 +1,17 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { setBackgroundColorAsync } from 'expo-system-ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AppThemeProvider, useAppTheme } from '@/components/app-theme';
+import { AppLaunch } from '@/components/app-launch';
 import { MotionProvider } from '@/components/motion';
 import { ClassScheduleProvider } from '@/features/classes/class-schedule-context';
 import { AppPreferencesProvider, useAppPreferences } from '@/features/profile/profile-preferences-context';
 import { DemoSessionContext, defaultDemoPassword, demoEmail } from '@/features/session/demo-session';
 import { appendTrainingSet, type RecordedTrainingSet } from '@/features/training/workout';
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   return (
@@ -89,18 +92,19 @@ function SessionLayout() {
       <ClassScheduleProvider>
         <ThemeProvider value={theme}>
           <MotionProvider>
-            <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-              <Stack.Protected guard={!signedIn || !ready}>
-                <Stack.Screen name="index" />
-              </Stack.Protected>
-              <Stack.Protected guard={signedIn && ready && trainingProfile === null}>
-                <Stack.Screen name="configuracao-inicial" options={{ gestureEnabled: false, animation: 'none' }} />
-              </Stack.Protected>
-              <Stack.Protected guard={signedIn && ready && trainingProfile !== null}>
-                <Stack.Screen name="inicio" options={{ gestureEnabled: false, animation: 'none' }} />
-              </Stack.Protected>
-            </Stack>
+            <AppLaunch>
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+                <Stack.Protected guard={!signedIn || !ready}>
+                  <Stack.Screen name="index" />
+                </Stack.Protected>
+                <Stack.Protected guard={signedIn && ready && trainingProfile === null}>
+                  <Stack.Screen name="configuracao-inicial" options={{ gestureEnabled: false, animation: 'none' }} />
+                </Stack.Protected>
+                <Stack.Protected guard={signedIn && ready && trainingProfile !== null}>
+                  <Stack.Screen name="inicio" options={{ gestureEnabled: false, animation: 'none' }} />
+                </Stack.Protected>
+              </Stack>
+            </AppLaunch>
           </MotionProvider>
         </ThemeProvider>
       </ClassScheduleProvider>

@@ -1,21 +1,30 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ComponentRef, useRef, useState } from 'react';
+import { type Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { createThemedStyles, useAppTheme } from '@/components/app-theme';
+import { useReducedMotion } from '@/components/motion';
+import { TabScrollView } from '@/components/tab-scroll-view';
 import { classDateTime, dateFromKey, localDateKey } from '@/features/classes/class-schedule';
 import { useClassSchedule } from '@/features/classes/class-schedule-context';
-import { useAppPreferences } from '@/features/profile/profile-preferences-context';
-import { createThemedStyles, useAppTheme } from '@/components/app-theme';
+
+import { type DemoConversation, demoConversations } from './tracking-message-data';
 
 const sections = ['Mensagens', 'Calendário', 'Nutrição'] as const;
+const conversations = Object.values(demoConversations);
 type Section = (typeof sections)[number];
 
-export function TrackingScreen({ onOpenTraining }: { onOpenTraining: () => void }) {
+export function TrackingScreen({ scrollY }: { scrollY: Animated.Value }) {
   const styles = useStyles();
   const { colors, ui } = useAppTheme();
+  const scroll = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const [section, setSection] = useState<Section>('Mensagens');
   const [monthOffset, setMonthOffset] = useState(0);
-  const { classes, enrolledClassIds, notices, dismissNotice } = useClassSchedule();
-  const { preferences } = useAppPreferences();
+  const [unreadIds, setUnreadIds] = useState<DemoConversation['id'][]>(() => (
+    conversations.filter((conversation) => conversation.unread).map((conversation) => conversation.id)
+  ));
+  const [openConversation, setOpenConversation] = useState<DemoConversation | null>(null);
+  const { classes, enrolledClassIds } = useClassSchedule();
   const now = new Date();
   const month = new Date();
   month.setDate(1);
@@ -27,52 +36,76 @@ export function TrackingScreen({ onOpenTraining }: { onOpenTraining: () => void 
   const upcomingClasses = classes.filter((item) => enrolledClassIds.includes(item.id) && classDateTime(item, item.startTime) > now)
     .sort((left, right) => classDateTime(left, left.startTime).getTime() - classDateTime(right, right.startTime).getTime());
 
+  function selectSection(next: Section) {
+    if (next === section) return;
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    setSection(next);
+  }
+
+  function viewConversation(conversation: DemoConversation) {
+    setOpenConversation(conversation);
+    setUnreadIds((current) => current.filter((id) => id !== conversation.id));
+  }
+
   return (
-    <View style={ui.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          
+    <View style={ui.flex}>
+      <TabScrollView ref={scroll} scrollY={scrollY} showsVerticalScrollIndicator={false}>
+        <View style={[ui.column, styles.content]}>
           <Text accessibilityRole="header" style={styles.title}>Pessoal</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-          {sections.map((item) => <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: item === section }} onPress={() => setSection(item)} style={[styles.tab, section === item && styles.tabSelected]}><Text style={[styles.tabText, section === item && styles.tabTextSelected]}>{item}</Text>{item === 'Mensagens' && <Text style={styles.unreadCount}>1</Text>}</Pressable>)}
-        </ScrollView>
-        {section === 'Mensagens' && <>
-          <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Conversas</Text></View>
-          <View style={styles.conversationList}>
-            <Conversation initials="IC" name="Inês Carvalho" role="Personal trainer" preview="Atualizei o teu plano para esta semana." time="09:14" unread />
-            <Conversation initials="MC" name="Marta Costa" role="Nutricionista" preview="A tua próxima avaliação está agendada." time="Ontem" />
+          <View accessibilityRole="tablist" style={styles.tabs}>
+            {sections.map((item) => {
+              const isSelected = item === section;
+              const hasUnread = item === 'Mensagens' && unreadIds.length > 0;
+              return (
+                <Pressable
+                  key={item}
+                  accessibilityRole="tab"
+                  accessibilityLabel={hasUnread ? `${item}, ${unreadIds.length} por ler` : item}
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => selectSection(item)}
+                  style={[styles.tab, isSelected && styles.tabSelected]}
+                >
+                  <Text style={[styles.tabText, isSelected && styles.tabTextSelected]}>{item}</Text>
+                  {hasUnread && <Text aria-hidden style={styles.unreadCount}>{unreadIds.length}</Text>}
+                </Pressable>
+              );
+            })}
           </View>
-          {preferences.notifications.classes ? <>
-            <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Avisos de vagas</Text></View>
-            {notices.length ? notices.map((notice) => (
-              <View key={notice.id} style={styles.notice}>
-                <Text style={styles.kind}>DEMONSTRAÇÃO · VAGA DISPONÍVEL</Text>
-                <Text style={styles.rowTitle}>{notice.className}</Text>
-                <Text style={styles.muted}>Foi libertada uma vaga. Não fizemos uma reserva automática.</Text>
-                <Pressable accessibilityRole="button" onPress={() => dismissNotice(notice.id)} style={styles.secondaryAction}><Text style={styles.secondaryText}>Dispensar aviso</Text></Pressable>
-              </View>
-            )) : <Text style={styles.muted}>Os avisos de vagas aparecerão aqui.</Text>}
-          </> : null}
-          <Heading title="Comunicados da equipa" />
-          <View style={styles.notice}><Text style={styles.kind}>INÊS CARVALHO · ONTEM</Text><Text style={styles.rowTitle}>Pequena nota para a próxima sessão</Text><Text style={styles.muted}>Vamos rever a técnica e ajustar as cargas em conjunto.</Text></View>
-          <DemoNote text="As conversas são demonstrativas. O envio de mensagens ainda não está disponível." />
-        </>}
-        {section === 'Calendário' && <>
-          <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Calendário pessoal</Text></View>
-          <View style={styles.calendar}><View style={styles.monthRow}><Pressable accessibilityLabel="Mês anterior" onPress={() => setMonthOffset((value) => value - 1)} style={styles.monthButton}><Text style={styles.monthArrow}>‹</Text></Pressable><Text style={styles.monthTitle}>{monthLabel}</Text><Pressable accessibilityLabel="Próximo mês" onPress={() => setMonthOffset((value) => value + 1)} style={styles.monthButton}><Text style={styles.monthArrow}>›</Text></Pressable></View><View style={styles.week}>{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((day, i) => <Text key={`${day}-${i}`} style={styles.weekday}>{day}</Text>)}</View><View style={styles.days}>{Array.from({ length: Math.ceil((mondayOffset + daysInMonth) / 7) * 7 }, (_, i) => { const date = i - mondayOffset + 1; const key = date > 0 && date <= daysInMonth ? localDateKey(new Date(month.getFullYear(), month.getMonth(), date)) : ''; const active = key !== '' && classDayKeys.has(key); const today = date === new Date().getDate() && monthOffset === 0; return <View key={i} style={styles.dayCell}>{date > 0 && date <= daysInMonth ? <View style={[styles.dayNumber, today && styles.today, active && styles.eventDay]}><Text style={[styles.dayText, today && styles.todayText]}>{date}</Text></View> : null}{active && <View style={styles.dayDot} />}</View>; })}</View><View style={styles.legend}><Legend color={colors.accent} label="Treino / sessão" /><Legend color="#E6B766" label="Consulta" /><Legend color="#69707A" label="Descanso" /></View></View>
-          <Heading title="Próximas aulas reservadas" />
-          {upcomingClasses.length ? <View style={styles.list}>{upcomingClasses.slice(0, 4).map((item) => <EventRow key={item.id} day={dateFromKey(item.date).toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric' })} time={item.startTime} title={item.activity} type="Inscrição confirmada · demonstração" />)}</View> : <Text style={styles.muted}>Ainda não tens aulas reservadas.</Text>}
-          <DemoNote text="Marcações, presenças e histórico apresentados como dados fictícios." />
-        </>}
-        {section === 'Nutrição' && <>
-          <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Acompanhamento nutricional</Text><Text style={styles.muted}>Conteúdos atribuídos pela tua nutricionista.</Text></View>
-          <View style={styles.plan}><Text style={styles.kind}>PLANO ALIMENTAR · MARTA COSTA</Text><Text style={styles.planTitle}>Plano de acompanhamento</Text><Text style={styles.muted}>Última atualização · 2 dezembro</Text><View style={styles.line} /><Text style={styles.planSection}>Pequeno-almoço</Text><Text style={styles.muted}>Consulta o plano alimentar partilhado pela profissional.</Text><View style={styles.line} /><Text style={styles.planSection}>Objetivos definidos</Text><View style={styles.chipRow}><Text style={styles.chip}>Registo regular</Text><Text style={styles.chip}>Avaliação mensal</Text></View></View>
-          <Heading title="Evolução do peso" trailing="Últimos 5 registos" /><View style={styles.chart}><View style={styles.chartMeta}><Text style={styles.chartValue}>68,4 <Text style={styles.chartUnit}>kg</Text></Text><Text style={styles.change}>−0,8 kg</Text></View><View style={styles.chartArea}>{[52, 65, 60, 78, 70].map((height, i) => <View key={i} style={styles.barColumn}><View style={[styles.bar, { height: `${height}%` }]} /><Text style={styles.barLabel}>{['Ago', 'Set', 'Out', 'Nov', 'Dez'][i]}</Text></View>)}</View><Text style={styles.muted}>Registos de demonstração · sem interpretação automática.</Text></View>
-          <Pressable style={styles.secondaryAction} onPress={() => setSection('Mensagens')}><Text style={styles.secondaryText}>Contactar a nutricionista  ›</Text></Pressable><DemoNote text="Sem recomendações clínicas ou nutricionais automáticas." />
-        </>}
-        {section !== 'Mensagens' && <Pressable accessibilityRole="button" onPress={onOpenTraining} style={styles.trainingLink}><View style={ui.flex}><Text style={styles.kind}>TREINO</Text><Text style={styles.rowTitle}>Abrir o teu plano de treino</Text><Text style={styles.muted}>Regista séries e acompanha a sessão.</Text></View><Text style={styles.arrow}>›</Text></Pressable>}
-      </ScrollView>
+          {section === 'Mensagens' && <>
+            <Text accessibilityRole="header" style={styles.panelTitle}>Conversas</Text>
+            <View style={styles.conversationList}>
+              {conversations.map((conversation, index) => (
+                <ConversationRow
+                  key={conversation.id}
+                  conversation={conversation}
+                  unread={unreadIds.includes(conversation.id)}
+                  showDivider={index > 0}
+                  onPress={() => viewConversation(conversation)}
+                />
+              ))}
+            </View>
+            <Heading title="Comunicados da equipa" />
+            <View style={styles.notice}><Text style={styles.kind}>INÊS CARVALHO · ONTEM</Text><Text style={styles.rowTitle}>Pequena nota para a próxima sessão</Text><Text style={styles.muted}>Vamos rever a técnica e ajustar as cargas em conjunto.</Text></View>
+          </>}
+          {section === 'Calendário' && <>
+            <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Calendário pessoal</Text></View>
+            <View style={styles.calendar}><View style={styles.monthRow}><Pressable accessibilityLabel="Mês anterior" onPress={() => setMonthOffset((value) => value - 1)} style={styles.monthButton}><Text style={styles.monthArrow}>‹</Text></Pressable><Text style={styles.monthTitle}>{monthLabel}</Text><Pressable accessibilityLabel="Próximo mês" onPress={() => setMonthOffset((value) => value + 1)} style={styles.monthButton}><Text style={styles.monthArrow}>›</Text></Pressable></View><View style={styles.week}>{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((day, i) => <Text key={`${day}-${i}`} style={styles.weekday}>{day}</Text>)}</View><View style={styles.days}>{Array.from({ length: Math.ceil((mondayOffset + daysInMonth) / 7) * 7 }, (_, i) => { const date = i - mondayOffset + 1; const key = date > 0 && date <= daysInMonth ? localDateKey(new Date(month.getFullYear(), month.getMonth(), date)) : ''; const active = key !== '' && classDayKeys.has(key); const today = date === new Date().getDate() && monthOffset === 0; return <View key={i} style={styles.dayCell}>{date > 0 && date <= daysInMonth ? <View style={[styles.dayNumber, today && styles.today, active && styles.eventDay]}><Text style={[styles.dayText, today && styles.todayText]}>{date}</Text></View> : null}{active && <View style={styles.dayDot} />}</View>; })}</View><View style={styles.legend}><Legend color={colors.accent} label="Treino / sessão" /><Legend color="#E6B766" label="Consulta" /><Legend color="#69707A" label="Descanso" /></View></View>
+            <Heading title="Próximas aulas reservadas" />
+            {upcomingClasses.length ? <View style={styles.list}>{upcomingClasses.slice(0, 4).map((item) => <EventRow key={item.id} day={dateFromKey(item.date).toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric' })} time={item.startTime} title={item.activity} type="Inscrição confirmada · demonstração" />)}</View> : <Text style={styles.muted}>Ainda não tens aulas reservadas.</Text>}
+            <DemoNote text="Marcações, presenças e histórico apresentados como dados fictícios." />
+          </>}
+          {section === 'Nutrição' && <>
+            <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Acompanhamento nutricional</Text></View>
+            <View style={styles.plan}><Text style={styles.kind}>PLANO ALIMENTAR · MARTA COSTA</Text><Text style={styles.planTitle}>Plano de acompanhamento</Text><Text style={styles.muted}>Última atualização · 2 dezembro</Text><View style={styles.line} /><Text style={styles.planSection}>Pequeno-almoço</Text><Text style={styles.muted}>Consulta o plano alimentar partilhado pela profissional.</Text><View style={styles.line} /><Text style={styles.planSection}>Objetivos definidos</Text><View style={styles.chipRow}><Text style={styles.chip}>Registo regular</Text><Text style={styles.chip}>Avaliação mensal</Text></View></View>
+            <Heading title="Evolução do peso" trailing="Últimos 5 registos" /><View style={styles.chart}><View style={styles.chartMeta}><Text style={styles.chartValue}>68,4 <Text style={styles.chartUnit}>kg</Text></Text><Text style={styles.change}>−0,8 kg</Text></View><View style={styles.chartArea}>{[52, 65, 60, 78, 70].map((height, i) => <View key={i} style={styles.barColumn}><View style={[styles.bar, { height: `${height}%` }]} /><Text style={styles.barLabel}>{['Ago', 'Set', 'Out', 'Nov', 'Dez'][i]}</Text></View>)}</View><Text style={styles.muted}>Registos de demonstração · sem interpretação automática.</Text></View>
+            <Pressable accessibilityRole="button" style={styles.secondaryAction} onPress={() => viewConversation(demoConversations.nutrition)}>
+              <Text style={styles.secondaryText}>Ver conversa com a nutricionista  ›</Text>
+            </Pressable>
+            <DemoNote text="Sem recomendações clínicas ou nutricionais automáticas." />
+          </>}
+        </View>
+      </TabScrollView>
+      {openConversation && <ConversationView conversation={openConversation} onClose={() => setOpenConversation(null)} />}
     </View>
   );
 }
@@ -81,22 +114,64 @@ function Heading({ title, trailing, onPress }: { title: string; trailing?: strin
   const styles = useStyles();
   return <View style={styles.heading}><Text accessibilityRole="header" style={styles.headingTitle}>{title}</Text>{trailing && <Pressable disabled={!onPress} onPress={onPress}><Text style={styles.headingTrailing}>{trailing}</Text></Pressable>}</View>;
 }
-function Conversation({ initials, name, role, preview, time, unread = false }: { initials: string; name: string; role: string; preview: string; time: string; unread?: boolean }) {
+function ConversationRow({ conversation, unread, showDivider, onPress }: {
+  conversation: DemoConversation;
+  unread: boolean;
+  showDivider: boolean;
+  onPress: () => void;
+}) {
   const styles = useStyles();
+  const { initials, name, role, message, time } = conversation;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${role}. ${preview}`} style={styles.conversation}>
-      <View style={styles.avatar}><Text style={styles.avatarText}>{initials}</Text></View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${role}. ${unread ? 'Mensagem por ler. ' : ''}${message}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.conversation, showDivider && styles.conversationDivider, pressed && styles.conversationPressed]}
+    >
+      <View aria-hidden style={styles.avatar}><Text style={styles.avatarText}>{initials}</Text></View>
       <View style={styles.conversationBody}>
         <View style={styles.conversationTitle}>
-          <Text numberOfLines={1} style={styles.conversationName}>{name}</Text>
+          <Text style={styles.conversationName}>{name}</Text>
           <Text style={[styles.conversationTime, unread && styles.conversationTimeUnread]}>{time}</Text>
         </View>
+        <Text style={styles.conversationRole}>{role}</Text>
         <View style={styles.conversationPreviewRow}>
-          <Text numberOfLines={1} style={styles.conversationPreview}>{preview}</Text>
-          {unread ? <View style={styles.unreadBadge}><Text style={styles.unreadBadgeText}>1</Text></View> : null}
+          <Text numberOfLines={2} style={styles.conversationPreview}>{message}</Text>
+          {unread && <View aria-hidden style={styles.conversationUnreadDot} />}
         </View>
       </View>
     </Pressable>
+  );
+}
+
+function ConversationView({ conversation, onClose }: { conversation: DemoConversation; onClose: () => void }) {
+  const styles = useStyles();
+  const { ui } = useAppTheme();
+  const reducedMotion = useReducedMotion();
+  return (
+    <Modal visible animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
+      <SafeAreaView style={ui.screen}>
+        <View style={[ui.column, styles.conversationHeader]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Fechar conversa" onPress={onClose} style={styles.closeConversation}>
+            <Text style={styles.closeConversationText}>‹</Text>
+          </Pressable>
+          <View style={ui.flex}>
+            <Text accessibilityRole="header" style={styles.panelTitle}>{conversation.name}</Text>
+            <Text style={styles.conversationRole}>{conversation.role}</Text>
+          </View>
+        </View>
+        <ScrollView contentContainerStyle={ui.tabScroll}>
+          <View style={[ui.column, styles.thread]}>
+            <Text style={styles.conversationTime}>{conversation.time}</Text>
+            <View style={styles.messageBubble}>
+              <Text style={styles.messageText}>{conversation.message}</Text>
+            </View>
+            <DemoNote text="Conversa de demonstração. O envio de mensagens ainda não está disponível." />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
   );
 }
 function EventRow({ day, time, title, type }: { day: string; time: string; title: string; type: string }) {
@@ -114,16 +189,42 @@ function DemoNote({ text }: { text: string }) {
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  content: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 26, gap: 9 },
-  header: { gap: 2, marginBottom: 4 },
+  content: { gap: 10 },
   title: { color: colors.text, fontSize: 27, lineHeight: 33, fontWeight: '800', letterSpacing: -0.3 }, subtitle: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  tabs: { gap: 22, paddingVertical: 5, marginBottom: 3, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }, tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: 'transparent' }, tabSelected: { borderBottomColor: colors.accent }, tabText: { color: colors.muted, fontSize: 13, fontWeight: '600' }, tabTextSelected: { color: colors.text, fontWeight: '800' }, unreadCount: { color: colors.accent, fontSize: 10, fontWeight: '800' },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 9 }, headingTitle: { color: colors.text, fontSize: 16, fontWeight: '800' }, headingTrailing: { color: colors.accent, fontSize: 11, fontWeight: '700' }, messageBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.accentSurface, borderRadius: 14, borderWidth: 1, borderColor: colors.accentBorder, padding: 14 }, bannerIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentBadge }, bannerIconText: { color: colors.accent, fontSize: 20, fontWeight: '700' }, bannerLabel: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.6 }, bannerTitle: { color: colors.text, fontSize: 14, fontWeight: '800', marginTop: 3 }, bannerSub: { color: colors.muted, fontSize: 11, marginTop: 2 }, arrow: { color: colors.accent, fontSize: 26, fontWeight: '300' },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 3, backgroundColor: colors.surfaceLow, borderColor: colors.border, borderWidth: 1, borderRadius: 14 },
+  tab: { flexDirection: 'row', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 6, minHeight: 44, borderRadius: 10 },
+  tabSelected: { backgroundColor: colors.accentSurface },
+  tabText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  tabTextSelected: { color: colors.text, fontWeight: '800' },
+  unreadCount: { color: colors.accentStrong, fontSize: 11, fontWeight: '800' },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 9 }, headingTitle: { color: colors.text, fontSize: 16, fontWeight: '800' }, headingTrailing: { color: colors.accent, fontSize: 11, fontWeight: '700' }, messageBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.accentSurface, borderRadius: 14, borderWidth: 1, borderColor: colors.accentBorder, padding: 14 }, bannerIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentBadge }, bannerIconText: { color: colors.accent, fontSize: 20, fontWeight: '700' }, bannerLabel: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.6 }, bannerTitle: { color: colors.text, fontSize: 14, fontWeight: '800', marginTop: 3 }, bannerSub: { color: colors.muted, fontSize: 11, marginTop: 2 },
   appointment: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 13, backgroundColor: colors.surface, borderRadius: 13, borderWidth: 1, borderColor: colors.border }, dateBlock: { width: 46, height: 52, borderRadius: 10, backgroundColor: colors.accentSurface, alignItems: 'center', justifyContent: 'center' }, dateDay: { color: colors.text, fontSize: 20, fontWeight: '900' }, dateMonth: { color: colors.accent, fontSize: 9, fontWeight: '800' }, kind: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.55 }, rowTitle: { color: colors.text, fontSize: 13, lineHeight: 18, fontWeight: '700', marginTop: 3 }, muted: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 2 }, mutedSmall: { color: colors.muted, fontSize: 9 }, status: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 5, backgroundColor: colors.successSurface, borderRadius: 6 }, statusText: { color: colors.success, fontSize: 8, fontWeight: '800' },
   list: { paddingHorizontal: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13 }, notification: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }, unreadDot: { width: 8, height: 8, borderRadius: 4, marginTop: 5, backgroundColor: colors.accent }, readDot: { width: 8, height: 8, borderRadius: 4, marginTop: 5, backgroundColor: colors.border }, notificationMeta: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 }, allButton: { paddingVertical: 13, alignItems: 'center' }, allText: { color: colors.accent, fontSize: 12, fontWeight: '800' },
   team: { paddingHorizontal: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13 }, person: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 12 }, line: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border }, avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.neutralBadge, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: colors.text, fontSize: 13, fontWeight: '700' }, online: { color: colors.success, fontSize: 8 }, goalStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, backgroundColor: colors.surface, borderRadius: 13, borderWidth: 1, borderColor: colors.border }, goalValue: { color: colors.accent, fontSize: 14, fontWeight: '900' }, progress: { height: 5, borderRadius: 5, backgroundColor: colors.accentSurface, overflow: 'hidden', marginTop: 9 }, progressFill: { height: '100%', backgroundColor: colors.accent, borderRadius: 5 },
-  sectionIntro: { gap: 2, marginTop: 4, marginBottom: 3 }, panelTitle: { color: colors.text, fontSize: 20, fontWeight: '800' }, conversationList: { marginTop: 4 }, conversation: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }, conversationBody: { flex: 1, justifyContent: 'center', gap: 5 }, conversationTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, conversationName: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' }, conversationPreviewRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, conversationPreview: { flex: 1, color: colors.muted, fontSize: 12 }, conversationTime: { color: colors.muted, fontSize: 10 }, conversationTimeUnread: { color: colors.accent }, unreadBadge: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }, unreadBadgeText: { color: colors.onAccent, fontSize: 10, fontWeight: '800' }, notice: { gap: 4, marginTop: 2, padding: 14, backgroundColor: colors.surface, borderRadius: 13, borderWidth: 1, borderColor: colors.border }, demoNote: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 2 },
+  sectionIntro: { gap: 2, marginTop: 4, marginBottom: 3 },
+  panelTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  conversationList: { backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  conversation: { flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11 },
+  conversationDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  conversationPressed: { backgroundColor: colors.accentSurface },
+  conversationBody: { flex: 1, gap: 3 },
+  conversationTitle: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
+  conversationName: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '800' },
+  conversationRole: { color: colors.muted, fontSize: 11 },
+  conversationPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  conversationPreview: { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 18 },
+  conversationTime: { color: colors.muted, fontSize: 11, flexShrink: 1 },
+  conversationTimeUnread: { color: colors.accentStrong, fontWeight: '700' },
+  conversationUnreadDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
+  notice: { gap: 4, padding: 13, backgroundColor: colors.surface, borderRadius: 13, borderWidth: 1, borderColor: colors.border },
+  conversationHeader: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 },
+  closeConversation: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: colors.surface },
+  closeConversationText: { color: colors.accent, fontSize: 26, lineHeight: 30 },
+  thread: { gap: 9 },
+  messageBubble: { alignSelf: 'flex-start', maxWidth: '90%', paddingHorizontal: 13, paddingVertical: 10, backgroundColor: colors.surface, borderRadius: 14, borderTopLeftRadius: 4, borderWidth: 1, borderColor: colors.border },
+  messageText: { color: colors.text, fontSize: 15, lineHeight: 22 },
+  demoNote: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 2 },
   calendar: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 13 }, monthRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 }, monthButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: colors.background }, monthArrow: { color: colors.text, fontSize: 23 }, monthTitle: { color: colors.text, fontSize: 15, fontWeight: '800', textTransform: 'capitalize' }, week: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 8 }, weekday: { width: '13%', textAlign: 'center', color: colors.muted, fontSize: 10, fontWeight: '700' }, days: { flexDirection: 'row', flexWrap: 'wrap' }, dayCell: { width: '14.28%', height: 39, alignItems: 'center', justifyContent: 'center' }, dayNumber: { width: 31, height: 31, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }, today: { backgroundColor: colors.accent }, eventDay: { borderWidth: 1, borderColor: colors.accentBorder }, dayText: { color: colors.text, fontSize: 11 }, todayText: { color: colors.onAccent, fontWeight: '900' }, dayDot: { position: 'absolute', bottom: 1, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.accent }, legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12, paddingTop: 11, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 }, legendDot: { width: 6, height: 6, borderRadius: 3 }, eventRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }, eventDate: { width: 50 }, eventDayLabel: { color: colors.text, fontSize: 10, fontWeight: '800' }, eventMarker: { width: 3, height: 30, borderRadius: 2, backgroundColor: colors.accent },
   plan: { padding: 15, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14 }, planTitle: { color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 7 }, planSection: { color: colors.text, fontSize: 13, fontWeight: '800', marginTop: 12 }, chipRow: { flexDirection: 'row', gap: 7, marginTop: 9 }, chip: { color: colors.text, fontSize: 10, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 15, backgroundColor: colors.accentSurface }, chart: { padding: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14 }, chartMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, chartValue: { color: colors.text, fontSize: 24, fontWeight: '900' }, chartUnit: { color: colors.muted, fontSize: 13 }, change: { color: colors.success, fontSize: 12, fontWeight: '800' }, chartArea: { height: 125, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', marginVertical: 9, paddingHorizontal: 8 }, barColumn: { height: '100%', flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 5 }, bar: { width: 19, borderTopLeftRadius: 5, borderTopRightRadius: 5, backgroundColor: colors.accent, opacity: 0.85 }, barLabel: { color: colors.muted, fontSize: 9 }, secondaryAction: { padding: 13, borderRadius: 11, alignItems: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }, secondaryText: { color: colors.text, fontSize: 12, fontWeight: '800' },
-  goalCard: { padding: 15, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, marginBottom: 2 }, goalTop: { flexDirection: 'row', justifyContent: 'space-between' }, achievementRow: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }, achievementIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: colors.accentSurface }, unlocked: { color: colors.success, fontSize: 17, fontWeight: '900' }, trainingLink: { flexDirection: 'row', alignItems: 'center', padding: 14, marginTop: 5, backgroundColor: colors.surface, borderRadius: 13, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 3, borderLeftColor: colors.accent }, footer: { color: colors.muted, fontSize: 9, lineHeight: 14, textAlign: 'center', marginTop: 3 },
+  goalCard: { padding: 15, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, marginBottom: 2 }, goalTop: { flexDirection: 'row', justifyContent: 'space-between' }, achievementRow: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }, achievementIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: colors.accentSurface }, unlocked: { color: colors.success, fontSize: 17, fontWeight: '900' }, footer: { color: colors.muted, fontSize: 9, lineHeight: 14, textAlign: 'center', marginTop: 3 },
 }));

@@ -7,11 +7,11 @@ import { MainNavigation } from '@/components/main-navigation';
 import { useReducedMotion } from '@/components/motion';
 import { DashboardScreen } from '@/features/main/dashboard';
 import { ClassesScreen } from '@/features/classes/classes-screen';
+import { MainBackdrop } from '@/features/main/main-backdrop';
 import { MainPager } from '@/features/main/main-pager';
 import { mainTabs, type MainTab, type PagerHandle } from '@/features/main/main-tabs';
 import { ScannerScreen } from '@/features/main/scanner';
 import { SettingsScreen } from '@/features/main/settings';
-import { TrainingScreen } from '@/features/main/training';
 import { TrackingScreen } from '@/features/main/tracking';
 import { useAppTheme } from '@/components/app-theme';
 
@@ -21,15 +21,21 @@ export default function MainScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [scrollPosition] = useState(() => new Animated.Value(0));
   const [scrollOffset] = useState(() => new Animated.Value(0));
+  const [verticalOffsets] = useState(() => ({
+    inicio: new Animated.Value(0),
+    acompanhamento: new Animated.Value(0),
+    scanner: new Animated.Value(0),
+    aulas: new Animated.Value(0),
+    definicoes: new Animated.Value(0),
+  }));
   const indicatorPosition = useMemo(() => Animated.add(scrollPosition, scrollOffset).interpolate({
     inputRange: [0, mainTabs.length - 1],
     outputRange: [0, mainTabs.length - 1],
     extrapolate: 'clamp',
   }), [scrollPosition, scrollOffset]);
-  const [exerciseId, setExerciseId] = useState<string>();
-  const [trainingMode, setTrainingMode] = useState(false);
   const reducedMotion = useReducedMotion();
   const active = mainTabs[activeIndex].id;
+  const backdropOffsets = useMemo(() => mainTabs.map(({ id }) => verticalOffsets[id]), [verticalOffsets]);
 
   useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'android') return;
@@ -51,6 +57,7 @@ export default function MainScreen() {
 
   return (
     <SafeAreaView style={ui.screen}>
+      <MainBackdrop activeIndex={activeIndex} pagePosition={indicatorPosition} scrollOffsets={backdropOffsets} />
       <MainPager
         ref={pager}
         activeIndex={activeIndex}
@@ -61,23 +68,14 @@ export default function MainScreen() {
         }}
         pages={{
           inicio: <DashboardScreen
+            active={active === 'inicio'}
+            scrollY={verticalOffsets.inicio}
             openSettings={() => goTo('definicoes')}
-            openClasses={() => goTo('aulas')}
-            openTraining={(id) => {
-              setExerciseId(id);
-              setTrainingMode(true);
-              goTo('acompanhamento');
-            }}
           />,
-          acompanhamento: trainingMode ? <TrainingScreen
-            active={active === 'acompanhamento'}
-            exerciseId={exerciseId}
-            onSelectExercise={setExerciseId}
-            onHome={() => { setTrainingMode(false); goTo('acompanhamento'); }}
-          /> : <TrackingScreen onOpenTraining={() => { setTrainingMode(true); setExerciseId(undefined); }} />,
-          scanner: <ScannerScreen active={active === 'scanner'} onBack={() => goTo('aulas')} />,
-          aulas: <ClassesScreen />,
-          definicoes: <SettingsScreen onHome={() => goTo('inicio')} />,
+          acompanhamento: <TrackingScreen scrollY={verticalOffsets.acompanhamento} />,
+          scanner: <ScannerScreen active={active === 'scanner'} scrollY={verticalOffsets.scanner} onBack={() => goTo('aulas')} />,
+          aulas: <ClassesScreen scrollY={verticalOffsets.aulas} />,
+          definicoes: <SettingsScreen scrollY={verticalOffsets.definicoes} />,
         }}
       />
       <MainNavigation

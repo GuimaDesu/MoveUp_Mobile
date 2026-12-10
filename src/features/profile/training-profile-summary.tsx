@@ -47,7 +47,7 @@ function SummaryValue({ label, value }: { label: string; value: string }) {
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  summary: { backgroundColor: colors.surface, padding: 15, gap: 12 },
+  summary: { backgroundColor: colors.surface, padding: 12, gap: 9 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   valueGroup: { flexGrow: 1, gap: 3 },
   label: { color: colors.muted, fontSize: 12, fontWeight: '700' },

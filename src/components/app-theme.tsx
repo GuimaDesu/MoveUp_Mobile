@@ -9,6 +9,7 @@ const dark = {
   accentWash: '#260F11', accentSurface: '#3A2429', accentBadge: '#421719', accentStrong: '#FF9296',
   accentSelected: '#FF7378', accentBorder: '#84232A', neutralBadge: '#34383D', switchOff: '#695D60',
   success: '#A9D3B7', successSurface: '#252C28', warning: '#FFD36A', warningSurface: '#342C1D',
+  motifFill: '#D1253616', motifLine: '#F94B5940', motifDot: '#F94B5990',
 };
 
 type AppColors = typeof dark;
@@ -19,6 +20,7 @@ const light: AppColors = {
   accentWash: '#FCE9EB', accentSurface: '#F7E5E8', accentBadge: '#FBE2E6', accentStrong: '#A5182D',
   accentSelected: '#A5182D', accentBorder: '#C9828D', neutralBadge: '#EEE9EA', switchOff: '#7B6B70',
   success: '#235C39', successSurface: '#E4F1E9', warning: '#75470A', warningSurface: '#FFF0D5',
+  motifFill: '#B51D3210', motifLine: '#B51D3230', motifDot: '#B51D3266',
 };
 
 function makeSharedStyles(colors: AppColors) {
@@ -26,6 +28,7 @@ function makeSharedStyles(colors: AppColors) {
     screen: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
     scroll: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 28 },
+    tabScroll: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 18 },
     column: { width: '100%', maxWidth: 480, alignSelf: 'center' },
     group: { gap: 6 },
     muted: { color: colors.muted, fontSize: 14 },

@@ -92,7 +92,7 @@ export function ProfileIdentity() {
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
   card: {
     backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border,
-    borderLeftWidth: 4, borderLeftColor: colors.accent, padding: 16, gap: 12,
+    borderLeftWidth: 4, borderLeftColor: colors.accent, padding: 13, gap: 9,
   },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 13 },
   details: { flex: 1, gap: 4 },

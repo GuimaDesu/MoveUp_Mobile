@@ -1,8 +1,9 @@
 import * as Linking from 'expo-linking';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { type Animated, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
+import { TabScrollView } from '@/components/tab-scroll-view';
 import { ProfileIdentity } from '@/features/profile/profile-identity';
 import { ProfilePanel, type ProfilePanelName } from '@/features/profile/profile-panel';
 import type { NotificationCategory } from '@/features/profile/profile-preferences';
@@ -11,7 +12,7 @@ import { TrainingProfileSummary } from '@/features/profile/training-profile-summ
 
 const notificationOptions: { key: NotificationCategory; label: string; detail: string }[] = [
   { key: 'gym', label: 'Avisos do ginásio', detail: 'Horários e comunicados do MoveUp' },
-  { key: 'classes', label: 'Aulas e inscrições', detail: 'Avisos de vagas e atividades' },
+  { key: 'classes', label: 'Aulas e inscrições', detail: 'Inscrições e vagas que abrem em aulas que estavam cheias' },
   { key: 'coaching', label: 'Treino e acompanhamento', detail: 'Atualizações de plano e lembretes' },
 ];
 
@@ -21,7 +22,7 @@ const moveUpLinks = [
   { label: 'Facebook', url: 'https://www.facebook.com/p/MOVE-UP-Fitness-Action-100057087025252/?locale=pt_PT' },
 ];
 
-export function SettingsScreen({ onHome }: { onHome: () => void }) {
+export function SettingsScreen({ scrollY }: { scrollY: Animated.Value }) {
   const styles = useStyles();
   const { ui } = useAppTheme();
   const { preferences, ready, storageError, updatePreferences } = useAppPreferences();
@@ -44,15 +45,10 @@ export function SettingsScreen({ onHome }: { onHome: () => void }) {
   }
 
   return (
-    <View style={ui.screen}>
-      <ScrollView contentContainerStyle={ui.scroll} showsVerticalScrollIndicator={false}>
+    <View style={ui.flex}>
+      <TabScrollView scrollY={scrollY} showsVerticalScrollIndicator={false}>
         <View style={[ui.column, styles.content]}>
-          <View style={styles.heading}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Voltar ao início" onPress={onHome} style={styles.back}>
-              <Text style={styles.backLabel}>‹  Voltar ao início</Text>
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.title}>Perfil</Text>
-          </View>
+          <Text accessibilityRole="header" style={styles.title}>Perfil</Text>
 
           <ProfileIdentity />
 
@@ -102,7 +98,7 @@ export function SettingsScreen({ onHome }: { onHome: () => void }) {
             <Text style={styles.signOutLabel}>Terminar sessão</Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </TabScrollView>
 
       {panel ? <ProfilePanel key={panel} name={panel} onClose={() => setPanel(null)} onSave={(message) => {
         setFeedback(message);
@@ -170,10 +166,7 @@ function SettingsSwitch({ label, detail, value, disabled, onChange }: { label: s
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  content: { gap: 20 },
-  heading: { gap: 3 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backLabel: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  content: { gap: 14 },
   title: { color: colors.text, fontSize: 36, fontWeight: '900' },
   detail: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   section: { gap: 7 },

@@ -1,17 +1,19 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
 
-const ReducedMotion = createContext(true);
+const ReducedMotion = createContext<boolean | null>(null);
 
 export function MotionProvider({ children }: { children: ReactNode }) {
-  const [reduced, setReduced] = useState(true);
+  const [reduced, setReduced] = useState<boolean | null>(null);
 
   useEffect(() => {
     let mounted = true;
     const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
     AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
       if (mounted) setReduced(enabled);
-    }).catch(() => undefined);
+    }).catch(() => {
+      if (mounted) setReduced(true);
+    });
     return () => {
       mounted = false;
       subscription?.remove();
@@ -21,8 +23,12 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   return <ReducedMotion.Provider value={reduced}>{children}</ReducedMotion.Provider>;
 }
 
-export function useReducedMotion() {
+export function useMotionPreference() {
   return useContext(ReducedMotion);
+}
+
+export function useReducedMotion() {
+  return useMotionPreference() ?? true;
 }
 
 export function Reveal({ children, order = 0 }: { children: ReactNode; order?: number }) {

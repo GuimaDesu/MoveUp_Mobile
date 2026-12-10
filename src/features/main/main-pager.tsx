@@ -10,9 +10,9 @@ export function MainPager({ ref, activeIndex, pages, onSelect }: PagerProps) {
   useImperativeHandle(ref, () => ({ goTo: onSelect }), [onSelect]);
 
   return (
-    <View style={ui.screen}>
+    <View style={ui.flex}>
       {mainTabs.map(({ id }, index) => (
-        <View key={id} style={index === activeIndex ? ui.screen : { display: 'none' }}>
+        <View key={id} style={index === activeIndex ? ui.flex : { display: 'none' }}>
           {pages[id]}
         </View>
       ))}
