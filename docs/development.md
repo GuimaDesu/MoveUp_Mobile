@@ -6,18 +6,22 @@ Usa Node.js 22 LTS a partir da versão 22.13, npm e Git. Depois de clonar o repo
 
 | Comando | Utilização |
 | --- | --- |
-| `npm start` | Iniciar o Metro via túnel ngrok para usar o Expo Go em redes diferentes. |
-| `npm run start:expo` | Usar o túnel Expo oficial; requer sessão iniciada com `npx expo login`. |
-| `npm start -- --lan` | Iniciar em rede local quando computador e telemóvel partilham a mesma rede. |
-| `npm run start:ngrok` | Iniciar explicitamente pelo ngrok; equivalente a `npm start`. |
+| `npm start` | Abrir o Expo Go através do túnel oficial do Expo. |
+| `npm run start:expo` | Executar o mesmo comando que `npm start`. |
+| `npm run start:lan` | Usar o Expo Go quando o computador e o telemóvel partilham a mesma rede. |
+| `npm run start:ngrok` | Usar o túnel ngrok quando o túnel oficial estiver indisponível. |
 | `npm run android` | Abrir num emulador Android configurado pelo Android Studio. |
 | `npm run ios` | Abrir no simulador iOS em macOS com Xcode. |
 | `npm run web` | Pré-visualização de desenvolvimento no navegador. |
 | `npm run typecheck` | Validar TypeScript em modo estrito. |
-| `npm run lint` | Executar ESLint através do Expo CLI. |
+| `npm run lint` | Executar ESLint. |
 | `npx expo-doctor` | Diagnosticar a configuração e as dependências. |
 
-Num dispositivo real, instala um Expo Go compatível com o SDK 58 e usa o QR apresentado pelo Metro. `npm start` usa o túnel ngrok, por isso o computador e o telemóvel precisam de Internet, mas não da mesma rede nem de uma conta Expo. O túnel é mais lento do que a rede local. Se o Windows indicar que `expo` não é reconhecido, corre `npm ci` na raiz do projeto e tenta novamente. Para testar uma alteração que dependa de módulos nativos ausentes do Expo Go, usa uma compilação de desenvolvimento. Consulta a [referência do SDK 58](https://docs.expo.dev/versions/v58.0.0/) e o [guia de ligação do Expo](https://docs.expo.dev/troubleshooting/development-server-connection/).
+Na primeira utilização em cada computador, corre `npx expo login` e inicia sessão numa conta Expo. O Expo CLI e o ngrok são instalados por `npm ci` na raiz do projeto.
+
+Instala uma versão do Expo Go compatível com o SDK 58 no telemóvel. Corre `npm start` e lê o QR com o Expo Go no Android ou com a Câmara no iPhone. No iPhone, inicia sessão no Expo Go com a mesma conta do Expo CLI. Mantém o Metro em execução durante o teste e usa o QR da sessão atual. O túnel requer acesso à Internet nos dois dispositivos. Se a rede bloquear o túnel, usa outra rede ou liga ambos os dispositivos à mesma rede e corre `npm run start:lan`. Consulta a [referência do SDK 58](https://docs.expo.dev/versions/v58.0.0/) e o [guia de ligação do Expo](https://docs.expo.dev/troubleshooting/development-server-connection/).
+
+Para testar uma alteração que dependa de módulos nativos ausentes do Expo Go, usa uma compilação de desenvolvimento.
 
 ## Compilação Android e iOS prevista
 

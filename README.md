@@ -19,12 +19,13 @@ A versão de desenvolvimento **0.1.0** inclui uma demonstração de entrada, pai
 git clone https://github.com/GuimaDesu/MoveUp_Mobile.git
 cd MoveUp_Mobile
 npm ci
+npx expo login
 npm start
 ```
 
-Executa `npm start` e lê o QR com o Expo Go. O comando inicia o Metro por um túnel ngrok, para o telemóvel funcionar mesmo noutra rede; ambos precisam de Internet. Não exige iniciar sessão no Expo. Se preferires o túnel oficial, usa `npm run start:expo` e inicia sessão com `npx expo login`; no iOS, inicia sessão na mesma conta no Expo Go. Consulta o [guia de desenvolvimento](docs/development.md) para mais informações.
+Inicia sessão no Expo na primeira utilização em cada computador. `npm start` abre o túnel oficial do Expo. Lê o QR apresentado no terminal e mantém o Metro em execução. O computador e o telemóvel podem estar em redes diferentes, desde que ambos tenham Internet e acesso ao túnel. No iPhone, inicia sessão no Expo Go com a mesma conta. Consulta o [guia de desenvolvimento](docs/development.md).
 
-No PowerShell do Windows, se a política de execução bloquear `npm.ps1`, usa `npm.cmd ci` e `npm.cmd start`.
+No PowerShell do Windows, se a política de execução bloquear os scripts do npm, usa `npm.cmd ci`, `npx.cmd expo login` e `npm.cmd start`.
 
 As compilações independentes de Android e iOS serão feitas com EAS Build após aprovação dos identificadores, da conta e da assinatura. A versão final será instalável sem Expo Go.
 
