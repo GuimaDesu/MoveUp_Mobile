@@ -1,4 +1,5 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
@@ -6,7 +7,7 @@ import { useReducedMotion } from '@/components/motion';
 import { localDateKey, type ClassAvailabilityNotice } from '@/features/classes/class-schedule';
 import type { AppPreferences, NotificationCategory } from '@/features/profile/profile-preferences';
 
-import type { DemoConversation } from './tracking-message-data';
+import { demoConversations, type DemoConversation } from './tracking-message-data';
 import type { TrackingSection } from './tracking-sections';
 
 export type NotificationTarget =
@@ -16,6 +17,7 @@ export type NotificationTarget =
 
 export type DashboardNotification = {
   id: string;
+  kind: 'message' | 'notice';
   group: string;
   createdAt: number;
   title: string;
@@ -26,7 +28,7 @@ export type DashboardNotification = {
   dismissible?: true;
 };
 
-type DemoNotificationDefinition = Omit<DashboardNotification, 'createdAt' | 'group' | 'date'> & {
+type DemoNotificationDefinition = Omit<DashboardNotification, 'createdAt' | 'group' | 'date' | 'kind'> & {
   category: NotificationCategory;
   ageDays: number;
   time: string;
@@ -34,9 +36,7 @@ type DemoNotificationDefinition = Omit<DashboardNotification, 'createdAt' | 'gro
 
 const demoNotifications: DemoNotificationDefinition[] = [
   { id: 'gym-hours', category: 'gym', ageDays: 0, time: '09:14', title: 'Horário especial no sábado', body: 'O ginásio encerra às 18:00. Planeia o teu treino com antecedência.', unread: true, target: { tab: 'definicoes' } },
-  { id: 'training-plan', category: 'coaching', ageDays: 0, time: '08:42', title: 'Plano semanal atualizado', body: 'A Inês partilhou uma nota sobre a tua próxima sessão.', unread: true, target: { tab: 'acompanhamento', section: 'Mensagens', conversationId: 'trainer' } },
   { id: 'mobility-workshop', category: 'classes', ageDays: 1, time: '16:20', title: 'Workshop de mobilidade', body: 'Consulta os horários e as inscrições no separador Aulas.', unread: false, target: { tab: 'aulas' } },
-  { id: 'nutrition-appointment', category: 'coaching', ageDays: 2, time: '11:05', title: 'Consulta de acompanhamento', body: 'A Marta deixou uma nota no teu acompanhamento nutricional.', unread: false, target: { tab: 'acompanhamento', section: 'Nutrição', conversationId: 'nutrition' } },
 ];
 
 export function getDashboardNotifications(
@@ -47,12 +47,13 @@ export function getDashboardNotifications(
   const notifications = demoNotifications.filter((item) => preferences[item.category]).map(({ ageDays, time, ...item }) => {
     const [hour, minute] = time.split(':').map(Number);
     const createdAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ageDays, hour, minute).getTime();
-    return { ...item, createdAt, group: notificationGroup(createdAt, now), date: time };
+    return { ...item, kind: 'notice' as const, createdAt, group: notificationGroup(createdAt, now), date: time };
   });
   const classNotifications = notices.map((notice): DashboardNotification => {
     const date = new Date(notice.createdAt);
     return {
       id: notice.id,
+      kind: 'notice',
       group: notificationGroup(notice.createdAt, now),
       createdAt: notice.createdAt,
       title: notice.className,
@@ -63,7 +64,22 @@ export function getDashboardNotifications(
       target: { tab: 'aulas', date: localDateKey(date), classId: notice.classId },
     };
   });
-  return [...classNotifications, ...notifications].sort((left, right) => right.createdAt - left.createdAt);
+  const messageNotifications = preferences.coaching ? Object.values(demoConversations).map((conversation) => {
+    const [hour, minute] = conversation.notificationTime.split(':').map(Number);
+    const createdAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - conversation.ageDays, hour, minute).getTime();
+    return {
+      id: `message-${conversation.id}`,
+      kind: 'message' as const,
+      createdAt,
+      group: notificationGroup(createdAt, now),
+      title: conversation.name,
+      body: conversation.message,
+      date: conversation.notificationTime,
+      unread: conversation.unread,
+      target: { tab: 'acompanhamento' as const, section: 'Mensagens' as const, conversationId: conversation.id },
+    };
+  }) : [];
+  return [...classNotifications, ...notifications, ...messageNotifications].sort((left, right) => right.createdAt - left.createdAt);
 }
 
 function notificationGroup(createdAt: number, now: Date): string {
@@ -88,8 +104,10 @@ export function DashboardNotifications({ visible, onClose, notifications, onDism
   const styles = useStyles();
   const { ui } = useAppTheme();
   const reducedMotion = useReducedMotion();
-  const unread = notifications.filter((item) => item.unread).length;
-  const groups = [...new Set(notifications.map((item) => item.group))];
+  const [filter, setFilter] = useState<'all' | 'messages' | 'notices'>('all');
+  const visibleNotifications = notifications.filter((item) => filter === 'all' || item.kind === (filter === 'messages' ? 'message' : 'notice'));
+  const unread = visibleNotifications.filter((item) => item.unread).length;
+  const groups = [...new Set(visibleNotifications.map((item) => item.group))];
 
   return (
     <Modal visible={visible} animationType={reducedMotion ? 'none' : 'slide'} transparent onRequestClose={onClose}>
@@ -104,9 +122,29 @@ export function DashboardNotifications({ visible, onClose, notifications, onDism
               <Text style={styles.closeText}>×</Text>
             </Pressable>
           </View>
+          <View accessibilityRole="tablist" style={styles.filters}>
+            {([
+              { id: 'all', label: 'Todas' },
+              { id: 'messages', label: 'Mensagens' },
+              { id: 'notices', label: 'Avisos' },
+            ] as const).map(({ id, label }) => {
+              const selected = filter === id;
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  onPress={() => setFilter(id)}
+                  style={[styles.filterButton, selected && styles.filterButtonSelected]}
+                >
+                  <Text style={[styles.filterText, selected && styles.filterTextSelected]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             {groups.map((group) => {
-              const items = notifications.filter((item) => item.group === group);
+              const items = visibleNotifications.filter((item) => item.group === group);
               if (!items.length) return null;
               return (
                 <View key={group} style={styles.group}>
@@ -117,11 +155,11 @@ export function DashboardNotifications({ visible, onClose, notifications, onDism
                 </View>
               );
             })}
-            {notifications.length ? null : (
+            {visibleNotifications.length ? null : (
               <View style={styles.emptyState}>
                 <View style={styles.emptyMark}><Text style={styles.emptyMarkText}>✓</Text></View>
-                <Text style={styles.emptyTitle}>Sem notificações</Text>
-                <Text style={styles.emptyBody}>Podes ativar os avisos que queres receber no Perfil.</Text>
+                <Text style={styles.emptyTitle}>{filter === 'messages' ? 'Sem mensagens' : filter === 'notices' ? 'Sem avisos' : 'Sem notificações'}</Text>
+                <Text style={styles.emptyBody}>{filter === 'all' ? 'Podes ativar os avisos que queres receber no Perfil.' : 'Não há nada para mostrar nesta categoria.'}</Text>
               </View>
             )}
           </ScrollView>
@@ -187,6 +225,11 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   subtitle: { color: colors.muted, fontSize: 13, marginTop: 2 },
   closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: colors.surface },
   closeText: { color: colors.text, fontSize: 25, lineHeight: 30 },
+  filters: { flexDirection: 'row', gap: 7, paddingHorizontal: 16, paddingTop: 13 },
+  filterButton: { minHeight: 38, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: colors.surface },
+  filterButtonSelected: { backgroundColor: colors.accentSurface, borderWidth: 1, borderColor: colors.accentBorder },
+  filterText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+  filterTextSelected: { color: colors.accent, fontWeight: '800' },
   content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 28, gap: 21 },
   group: { gap: 8 },
   sectionTitle: { color: colors.muted, fontSize: 13, fontWeight: '800', marginHorizontal: 2, marginBottom: 1 },

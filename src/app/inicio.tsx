@@ -78,6 +78,14 @@ export default function MainScreen() {
     pager.current?.goTo(index, animated);
   }
 
+  function openNotifications() {
+    const viewedIds = notifications.filter((notification) => notification.unread).map((notification) => notification.id);
+    if (viewedIds.length) {
+      setReadNotificationIds((current) => [...new Set([...current, ...viewedIds])]);
+    }
+    setNotificationsVisible(true);
+  }
+
   function openNotification(notification: DashboardNotification) {
     const { target } = notification;
     if (notification.unread) {
@@ -110,13 +118,14 @@ export default function MainScreen() {
           inicio: <DashboardScreen
             active={active === 'inicio'}
             scrollY={verticalOffsets.inicio}
+            readNotificationIds={readNotificationIds}
             openSettings={() => goTo('definicoes')}
             openClasses={() => goTo('aulas')}
-            openNotifications={() => setNotificationsVisible(true)}
+            openNotifications={openNotifications}
           />,
           acompanhamento: <TrackingScreen
             scrollY={verticalOffsets.acompanhamento}
-            onOpenNotifications={() => setNotificationsVisible(true)}
+            onOpenNotifications={openNotifications}
             unreadNotificationCount={notifications.filter((notification) => notification.unread).length}
             notificationRequest={trackingNotificationRequest}
           />,

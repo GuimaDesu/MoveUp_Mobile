@@ -76,7 +76,7 @@ export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }:
                 <View style={styles.iconSlot}>
                   <MainNavigationIcon name={icon} color={colors.muted} />
                 </View>
-                <Text style={styles.label}>{id === 'acompanhamento' ? 'Acompanha\u00ADmento' : title}</Text>
+                <Text style={styles.label}>{title}</Text>
                 <Animated.View
                   pointerEvents="none"
                   accessibilityElementsHidden
@@ -87,7 +87,7 @@ export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }:
                   <View style={styles.iconSlot}>
                     <MainNavigationIcon name={icon} color={colors.accentSelected} />
                   </View>
-                  <Text style={[styles.label, styles.selected]}>{id === 'acompanhamento' ? 'Acompanha\u00ADmento' : title}</Text>
+                  <Text style={[styles.label, styles.selected]}>{title}</Text>
                 </Animated.View>
               </View>
             </Pressable>

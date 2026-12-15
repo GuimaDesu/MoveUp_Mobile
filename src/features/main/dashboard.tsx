@@ -8,6 +8,7 @@ import type { HomeSectionId } from '@/features/profile/profile-preferences';
 import { useAppPreferences } from '@/features/profile/profile-preferences-context';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { TabScrollView } from '@/components/tab-scroll-view';
+import { BellIcon } from '@/components/bell-icon';
 
 import { demoDashboard, homeSectionLabels } from './dashboard-data';
 import { DashboardEditor } from './dashboard-editor';
@@ -19,19 +20,22 @@ import {
 } from './dashboard-widgets';
 import { getDashboardNotifications } from './dashboard-notifications';
 
-export function DashboardScreen({ active, scrollY, openSettings, openClasses, openNotifications }: {
+export function DashboardScreen({ active, scrollY, openSettings, openClasses, openNotifications, readNotificationIds }: {
   openClasses: () => void;
   openNotifications: () => void;
+  readNotificationIds: string[];
   active: boolean;
   scrollY: Animated.Value;
   openSettings: () => void;
 }) {
   const styles = useStyles();
-  const { ui } = useAppTheme();
+  const { colors, ui } = useAppTheme();
   const { preferences, profilePhoto } = useAppPreferences();
   const { notices, classes, enrolledClassIds } = useClassSchedule();
   const [editorVisible, setEditorVisible] = useState(false);
-  const notifications = getDashboardNotifications(preferences.notifications, notices);
+  const notifications = getDashboardNotifications(preferences.notifications, notices).map((notification) => (
+    readNotificationIds.includes(notification.id) ? { ...notification, unread: false } : notification
+  ));
   const noticeCount = notifications.filter((item) => item.unread).length;
   const visibleSections = preferences.homeSections.filter(({ visible }) => visible);
   const now = new Date();
@@ -109,11 +113,7 @@ export function DashboardScreen({ active, scrollY, openSettings, openClasses, op
                     onPress={openNotifications}
                     style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
                   >
-                    <View aria-hidden style={styles.bell}>
-                      <View style={styles.bellBody} />
-                      <View style={styles.bellBase} />
-                      <View style={styles.bellClapper} />
-                    </View>
+                    <BellIcon color={colors.text} />
                     {noticeCount > 0 ? <View aria-hidden style={styles.noticeCount}><Text style={styles.noticeCountText}>{noticeCount}</Text></View> : null}
                   </Pressable>
                 </View>
@@ -194,10 +194,6 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   pencilTip: { width: 0, height: 0, borderTopWidth: 3, borderBottomWidth: 3, borderRightWidth: 4, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: colors.text },
   pencilBody: { width: 16, height: 6, borderWidth: 1.5, borderColor: colors.text, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
   pencilBand: { position: 'absolute', top: 0, bottom: 0, right: 3, width: 1.5, backgroundColor: colors.text },
-  bell: { width: 20, height: 22, alignItems: 'center', justifyContent: 'center' },
-  bellBody: { width: 14, height: 14, borderWidth: 1.7, borderColor: colors.text, borderBottomWidth: 0, borderTopLeftRadius: 8, borderTopRightRadius: 8 },
-  bellBase: { position: 'absolute', bottom: 3, width: 18, height: 2, borderRadius: 1, backgroundColor: colors.text },
-  bellClapper: { position: 'absolute', bottom: 0, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.text },
   noticeCount: { position: 'absolute', top: 3, right: 3, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.surface },
   noticeCountText: { color: colors.onAccent, fontSize: 8, fontWeight: '800', textAlign: 'center' },
 }));

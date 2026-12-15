@@ -3,6 +3,7 @@ import { type Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } f
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
+import { BellIcon } from '@/components/bell-icon';
 import { useReducedMotion } from '@/components/motion';
 import { TabScrollView } from '@/components/tab-scroll-view';
 import { classDateTime, dateFromKey, localDateKey } from '@/features/classes/class-schedule';
@@ -78,8 +79,19 @@ export function TrackingScreen({ scrollY, onOpenNotifications, unreadNotificatio
       <TabScrollView ref={scroll} scrollY={scrollY} showsVerticalScrollIndicator={false}>
         <View style={[ui.column, styles.content]}>
           <Text accessibilityRole="header" style={styles.title}>Acompanhamento</Text>
-          <Pressable accessibilityRole="button" style={ui.secondaryButton} onPress={onOpenNotifications}>
-            <Text style={ui.buttonText}>Notificações ({unreadNotificationCount} por ler)</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={unreadNotificationCount ? `Notificações, ${unreadNotificationCount} por ler` : 'Notificações'}
+            style={[ui.secondaryButton, styles.notificationButton]}
+            onPress={onOpenNotifications}
+          >
+            <BellIcon color={unreadNotificationCount ? colors.accent : colors.muted} />
+            <Text style={ui.buttonText}>Notificações</Text>
+            {unreadNotificationCount > 0 ? (
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={styles.notificationBadge}>
+                <Text style={styles.notificationBadgeText}>{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</Text>
+              </View>
+            ) : null}
           </Pressable>
           <View accessibilityRole="tablist" style={styles.tabs}>
             {sections.map((item) => {
@@ -182,7 +194,7 @@ function ConversationView({ conversation, onClose }: { conversation: DemoConvers
     <Modal visible animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
       <SafeAreaView style={ui.screen}>
         <View style={[ui.column, styles.conversationHeader]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Fechar conversa" onPress={onClose} style={styles.closeConversation}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar às mensagens" onPress={onClose} style={styles.closeConversation}>
             <Text style={styles.closeConversationText}>‹</Text>
           </Pressable>
           <View style={ui.flex}>
@@ -220,6 +232,9 @@ function DemoNote({ text }: { text: string }) {
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
   content: { gap: 10 },
   title: { color: colors.text, fontSize: 27, lineHeight: 33, fontWeight: '800', letterSpacing: -0.3 }, subtitle: { color: colors.muted, fontSize: 13, marginTop: 2 },
+  notificationButton: { flexDirection: 'row', gap: 9 },
+  notificationBadge: { minWidth: 19, height: 19, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: colors.accent },
+  notificationBadgeText: { color: colors.onAccent, fontSize: 9, lineHeight: 12, fontWeight: '900' },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 3, backgroundColor: colors.surfaceLow, borderColor: colors.border, borderWidth: 1, borderRadius: 14 },
   tab: { flexDirection: 'row', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 6, minHeight: 44, borderRadius: 10 },
   tabSelected: { backgroundColor: colors.accentSurface },
