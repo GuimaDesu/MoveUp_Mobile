@@ -32,29 +32,25 @@ export function useReducedMotion() {
 }
 
 export function Reveal({ children, order = 0 }: { children: ReactNode; order?: number }) {
-  const reduced = useReducedMotion();
-  const [entrance] = useState(() => ({
-    progress: new Animated.Value(reduced ? 1 : 0),
-    delay: Math.min(order, 6) * 55,
-    enabled: !reduced,
-  }));
-  const { progress } = entrance;
+  const reduced = useMotionPreference();
+  const [progress] = useState(() => new Animated.Value(reduced === true ? 1 : 0));
 
   useEffect(() => {
-    if (reduced || !entrance.enabled) {
+    if (reduced === null) return;
+    if (reduced) {
       progress.setValue(1);
       return;
     }
     const animation = Animated.timing(progress, {
       toValue: 1,
-      delay: entrance.delay,
+      delay: Math.min(order, 6) * 55,
       duration: 380,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     });
     animation.start();
     return () => animation.stop();
-  }, [entrance, progress, reduced]);
+  }, [order, progress, reduced]);
 
   return (
     <Animated.View style={{

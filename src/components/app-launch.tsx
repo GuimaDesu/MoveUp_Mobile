@@ -67,8 +67,6 @@ export function AppLaunch({ children }: { children: ReactNode }) {
       const frame = requestAnimationFrame(() => setPlayback(!reducedMotion && logoStatus === 'ready' ? 'motion' : 'static'));
       return () => cancelAnimationFrame(frame);
     }
-    const timer = setTimeout(() => setPlayback('static'), 250);
-    return () => clearTimeout(timer);
   }, [laidOut, logoStatus, playback, reducedMotion]);
 
   useEffect(() => {

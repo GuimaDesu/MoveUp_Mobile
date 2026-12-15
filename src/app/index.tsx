@@ -14,16 +14,24 @@ export default function HomeScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
-  function enterDemo() {
+  async function enterDemo() {
     setPassword('');
     setShowPassword(false);
     setError('');
-    signIn();
+    try {
+      await signIn();
+    } catch {
+      setError('Não foi possível guardar a sessão neste dispositivo. Tenta novamente.');
+    }
   }
 
-  function submit() {
-    if (!signInWithPassword(email, password)) {
-      setError('Confirma os dados da conta de teste ou abre a demonstração diretamente.');
+  async function submit() {
+    try {
+      if (!await signInWithPassword(email, password)) {
+        setError('Confirma os dados da conta de teste ou abre a demonstração diretamente.');
+      }
+    } catch {
+      setError('Não foi possível guardar a sessão neste dispositivo. Tenta novamente.');
     }
   }
 
@@ -71,7 +79,7 @@ export default function HomeScreen() {
                   placeholder="••••••••"
                   placeholderTextColor={colors.muted}
                   returnKeyType="go"
-                  onSubmitEditing={submit}
+                  onSubmitEditing={() => void submit()}
                   style={[ui.input, ui.flex]}
                   value={password}
                   onChangeText={setPassword}
@@ -88,10 +96,10 @@ export default function HomeScreen() {
             </View>
 
             {error ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{error}</Text> : null}
-            <Pressable accessibilityRole="button" onPress={submit} style={ui.primaryButton}>
+            <Pressable accessibilityRole="button" onPress={() => void submit()} style={ui.primaryButton}>
               <Text style={[ui.buttonText, ui.onAction]}>ENTRAR</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={enterDemo} style={ui.secondaryButton}>
+            <Pressable accessibilityRole="button" onPress={() => void enterDemo()} style={ui.secondaryButton}>
               <Text style={ui.buttonText}>Experimentar demonstração</Text>
             </Pressable>
             <Pressable

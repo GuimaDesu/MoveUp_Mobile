@@ -23,6 +23,17 @@ export function ProfilePanel({ name, onClose, onSave }: { name: ProfilePanelName
   const styles = useStyles();
   const { ui } = useAppTheme();
   const { signOut } = useDemoSession();
+  const [signOutError, setSignOutError] = useState('');
+
+  async function finishSignOut() {
+    setSignOutError('');
+    try {
+      await signOut();
+      onClose();
+    } catch {
+      setSignOutError('Não foi possível terminar a sessão neste dispositivo. Tenta novamente.');
+    }
+  }
 
   return (
     <Modal visible animationType="none" onRequestClose={onClose}>
@@ -41,7 +52,8 @@ export function ProfilePanel({ name, onClose, onSave }: { name: ProfilePanelName
               {name === 'signOut' ? (
                 <>
                   <Text style={styles.body}>Ao terminares a sessão, as séries registadas nesta demonstração são apagadas.</Text>
-                  <PanelButton onPress={signOut}>Terminar sessão</PanelButton>
+                  {signOutError ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{signOutError}</Text> : null}
+                  <PanelButton onPress={() => void finishSignOut()}>Terminar sessão</PanelButton>
                   <Pressable accessibilityRole="button" onPress={onClose} style={ui.secondaryButton}>
                     <Text style={ui.buttonText}>Cancelar</Text>
                   </Pressable>

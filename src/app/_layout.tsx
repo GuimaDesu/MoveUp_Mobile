@@ -9,6 +9,7 @@ import { MotionProvider } from '@/components/motion';
 import { ClassScheduleProvider } from '@/features/classes/class-schedule-context';
 import { AppPreferencesProvider, useAppPreferences } from '@/features/profile/profile-preferences-context';
 import { DemoSessionContext, defaultDemoPassword, demoEmail } from '@/features/session/demo-session';
+import { clearDemoSession, readDemoSession, saveDemoSession } from '@/features/session/demo-session-storage';
 import { initialWorkoutLog, workoutLogReducer } from '@/features/training/workout-log';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -53,15 +54,33 @@ function SessionLayout() {
   }, [colors, mode]);
 
   const [signedIn, setSignedIn] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
   const [password, setPassword] = useState(defaultDemoPassword);
   const [log, dispatch] = useReducer(workoutLogReducer, initialWorkoutLog);
   const startWorkout = useCallback((exerciseId: string) => dispatch({ type: 'start', exerciseId, now: Date.now() }), []);
 
+  useEffect(() => {
+    let active = true;
+    readDemoSession().then((restored) => {
+      if (active) setSignedIn(restored);
+    }).catch(() => {
+      if (active) setSignedIn(false);
+    }).finally(() => {
+      if (active) setSessionReady(true);
+    });
+
+    return () => { active = false; };
+  }, []);
+
   return (
     <DemoSessionContext.Provider value={{
-      signIn: () => setSignedIn(true),
-      signInWithPassword: (email, candidate) => {
+      signIn: async () => {
+        await saveDemoSession();
+        setSignedIn(true);
+      },
+      signInWithPassword: async (email, candidate) => {
         if (email.trim().toLowerCase() !== demoEmail || candidate !== password) return false;
+        await saveDemoSession();
         setSignedIn(true);
         return true;
       },
@@ -71,7 +90,8 @@ function SessionLayout() {
         return true;
       },
       hasChangedPassword: password !== defaultDemoPassword,
-      signOut: () => {
+      signOut: async () => {
+        await clearDemoSession();
         dispatch({ type: 'reset' });
         setSignedIn(false);
       },
@@ -93,13 +113,13 @@ function SessionLayout() {
           <MotionProvider>
             <AppLaunch>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-                <Stack.Protected guard={!signedIn || !ready}>
+                <Stack.Protected guard={!signedIn || !ready || !sessionReady}>
                   <Stack.Screen name="index" />
                 </Stack.Protected>
-                <Stack.Protected guard={signedIn && ready && trainingProfile === null}>
+                <Stack.Protected guard={signedIn && sessionReady && ready && trainingProfile === null}>
                   <Stack.Screen name="configuracao-inicial" options={{ gestureEnabled: false, animation: 'none' }} />
                 </Stack.Protected>
-                <Stack.Protected guard={signedIn && ready && trainingProfile !== null}>
+                <Stack.Protected guard={signedIn && sessionReady && ready && trainingProfile !== null}>
                   <Stack.Screen name="inicio" options={{ gestureEnabled: false, animation: 'none' }} />
                   <Stack.Screen name="treino" options={{ animation: 'none' }} />
                 </Stack.Protected>

@@ -7,11 +7,11 @@ export const demoEmail = 'demo@moveup.test';
 export const defaultDemoPassword = 'moveup-demo';
 
 type DemoSession = {
-  signIn: () => void;
-  signInWithPassword: (email: string, password: string) => boolean;
+  signIn: () => Promise<void>;
+  signInWithPassword: (email: string, password: string) => Promise<boolean>;
   changePassword: (current: string, next: string) => boolean;
   hasChangedPassword: boolean;
-  signOut: () => void;
+  signOut: () => Promise<void>;
   sets: RecordedTrainingSet[];
   exercises: PlannedExercise[];
   history: WorkoutEntry[];
