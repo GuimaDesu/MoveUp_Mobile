@@ -17,9 +17,11 @@ import { createDemoAttendanceHistory } from './tracking-attendance';
 const sections = trackingSections;
 const conversations = Object.values(demoConversations);
 
-export function TrackingScreen({ scrollY, onOpenNotifications, onUnreadMessagesChange, unreadNotificationCount, notificationRequest }: {
+export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConversation, readConversationIds, onUnreadMessagesChange, unreadNotificationCount, notificationRequest }: {
   scrollY: Animated.Value;
   onOpenNotifications: () => void;
+  onReadMessageConversation: (conversationId: string) => void;
+  readConversationIds: string[];
   onUnreadMessagesChange: (hasUnread: boolean) => void;
   unreadNotificationCount: number;
   notificationRequest: { requestId: number; target: Extract<NotificationTarget, { tab: 'acompanhamento' }> } | null;
@@ -34,9 +36,10 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onUnreadMessagesC
   const [unreadIds, setUnreadIds] = useState<DemoConversation['id'][]>(() => (
     conversations.filter((conversation) => conversation.unread).map((conversation) => conversation.id)
   ));
+  const unreadConversationIds = unreadIds.filter((id) => !readConversationIds.includes(id));
   useEffect(() => {
-    onUnreadMessagesChange(unreadIds.length > 0);
-  }, [onUnreadMessagesChange, unreadIds.length]);
+    onUnreadMessagesChange(unreadConversationIds.length > 0);
+  }, [onUnreadMessagesChange, unreadConversationIds.length]);
   const [conversationOverride, setConversationOverride] = useState<{ requestId: number; conversation: DemoConversation | null } | null>(null);
   const { classes, enrolledClassIds } = useClassSchedule();
   const requestId = notificationRequest?.requestId ?? 0;
@@ -69,10 +72,10 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onUnreadMessagesC
   function viewConversation(conversation: DemoConversation) {
     setConversationOverride({ requestId, conversation });
     setUnreadIds((current) => current.filter((id) => id !== conversation.id));
+    onReadMessageConversation(conversation.id);
   }
 
   function closeConversation() {
-    if (openConversation) setUnreadIds((current) => current.filter((id) => id !== openConversation.id));
     setConversationOverride({ requestId, conversation: null });
   }
 
@@ -103,18 +106,18 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onUnreadMessagesC
           <View accessibilityRole="tablist" style={styles.tabs}>
             {sections.map((item) => {
               const isSelected = item === section;
-              const hasUnread = item === 'Mensagens' && unreadIds.length > 0;
+              const hasUnread = item === 'Mensagens' && unreadConversationIds.length > 0;
               return (
                 <Pressable
                   key={item}
                   accessibilityRole="tab"
-                  accessibilityLabel={hasUnread ? `${item}, ${unreadIds.length} por ler` : item}
+                  accessibilityLabel={hasUnread ? `${item}, ${unreadConversationIds.length} por ler` : item}
                   accessibilityState={{ selected: isSelected }}
                   onPress={() => selectSection(item)}
                   style={[styles.tab, isSelected && styles.tabSelected]}
                 >
                   <Text style={[styles.tabText, isSelected && styles.tabTextSelected]}>{item}</Text>
-                  {hasUnread && <Text aria-hidden style={styles.unreadCount}>{unreadIds.length}</Text>}
+                  {hasUnread && <Text aria-hidden style={styles.unreadCount}>{unreadConversationIds.length}</Text>}
                 </Pressable>
               );
             })}
@@ -126,7 +129,7 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onUnreadMessagesC
                 <ConversationRow
                   key={conversation.id}
                   conversation={conversation}
-                  unread={unreadIds.includes(conversation.id)}
+                  unread={unreadConversationIds.includes(conversation.id)}
                   showDivider={index > 0}
                   onPress={() => viewConversation(conversation)}
                 />

@@ -35,6 +35,7 @@ export default function MainScreen() {
     target: Extract<NotificationTarget, { tab: 'acompanhamento' }>;
   } | null>(null);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
+  const [readPersonalConversationIds, setReadPersonalConversationIds] = useState<string[]>([]);
   useFocusEffect(useCallback(() => () => setMenuOrigin(null), []));
   const [scrollPosition] = useState(() => new Animated.Value(0));
   const [scrollOffset] = useState(() => new Animated.Value(0));
@@ -46,6 +47,11 @@ export default function MainScreen() {
   }));
   const notificationRequestId = useRef(0);
   const classNavigationRequestId = useRef(0);
+  const markMessageConversationRead = useCallback((conversationId: string) => {
+    setReadPersonalConversationIds((current) => current.includes(conversationId) ? current : [...current, conversationId]);
+    const notificationId = `message-${conversationId}`;
+    setReadNotificationIds((current) => current.includes(notificationId) ? current : [...current, notificationId]);
+  }, []);
   const notifications = getDashboardNotifications(preferences.notifications, notices).map((notification) => (
     readNotificationIds.includes(notification.id) ? { ...notification, unread: false } : notification
   ));
@@ -113,7 +119,10 @@ export default function MainScreen() {
     if (target.tab === 'aulas') {
       setClassNavigationRequest({ date: target.date, classId: target.classId, requestId });
     }
-    if (target.tab === 'acompanhamento') setTrackingNotificationRequest({ target, requestId });
+    if (target.tab === 'acompanhamento') {
+      if (target.conversationId) markMessageConversationRead(target.conversationId);
+      setTrackingNotificationRequest({ target, requestId });
+    }
     setNotificationsVisible(false);
     goTo(target.tab);
   }
@@ -154,6 +163,8 @@ export default function MainScreen() {
           acompanhamento: <TrackingScreen
             scrollY={verticalOffsets.acompanhamento}
             onOpenNotifications={openNotifications}
+            onReadMessageConversation={markMessageConversationRead}
+            readConversationIds={readPersonalConversationIds}
             onUnreadMessagesChange={setHasUnreadPersonalMessages}
             unreadNotificationCount={notifications.filter((notification) => notification.unread).length}
             notificationRequest={trackingNotificationRequest}
