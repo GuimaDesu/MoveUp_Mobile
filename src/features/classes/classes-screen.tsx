@@ -7,6 +7,8 @@ import { TabScrollView } from '@/components/tab-scroll-view';
 import { canCancelEnrollment, dateFromKey, getAvailabilityStatus, localDateKey, type AvailabilityStatus, type ClassDefinition } from './class-schedule';
 import { useClassSchedule } from './class-schedule-context';
 
+export type ClassNavigationRequest = { date?: string; classId?: string; requestId: number };
+
 const statusLabels: Record<AvailabilityStatus, string> = {
   'opens-later': 'Ainda não abriu',
   available: 'Disponível',
@@ -18,7 +20,7 @@ const statusLabels: Record<AvailabilityStatus, string> = {
   cancelled: 'Cancelada',
 };
 
-export function ClassesScreen({ scrollY }: { scrollY: Animated.Value }) {
+export function ClassesScreen({ scrollY, initialDate, initialClassId }: { scrollY: Animated.Value; initialDate?: string; initialClassId?: string }) {
   const styles = useStyles();
   const { ui } = useAppTheme();
   const { classes, enrolledClassIds, waitlistedClassIds, enroll, cancel, toggleWaitlist } = useClassSchedule();
@@ -28,7 +30,8 @@ export function ClassesScreen({ scrollY }: { scrollY: Animated.Value }) {
     date.setDate(date.getDate() + offset);
     return date;
   }), []);
-  const [selectedDate, setSelectedDate] = useState(() => localDateKey(new Date()));
+  const [selectedDate, setSelectedDate] = useState(() => initialDate ?? localDateKey(new Date()));
+  const focusedClassId = initialClassId ?? null;
   const dailyClasses = classes
     .filter((session) => session.date === selectedDate)
     .sort((left, right) => left.startTime.localeCompare(right.startTime));
@@ -68,6 +71,7 @@ export function ClassesScreen({ scrollY }: { scrollY: Animated.Value }) {
               <ClassCard
                 key={session.id}
                 session={session}
+                focused={session.id === focusedClassId}
                 enrolled={enrolled}
                 waiting={waiting}
                 onEnroll={() => enroll(session.id)}
@@ -83,8 +87,9 @@ export function ClassesScreen({ scrollY }: { scrollY: Animated.Value }) {
   );
 }
 
-function ClassCard({ session, enrolled, waiting, onEnroll, onCancel, onToggleWaitlist }: {
+function ClassCard({ session, focused, enrolled, waiting, onEnroll, onCancel, onToggleWaitlist }: {
   session: ClassDefinition;
+  focused: boolean;
   enrolled: boolean;
   waiting: boolean;
   onEnroll: () => void;
@@ -124,7 +129,7 @@ function ClassCard({ session, enrolled, waiting, onEnroll, onCancel, onToggleWai
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, focused && styles.cardFocused]}>
       <View style={styles.cardTop}>
         <View style={styles.activityIcon}><Text style={styles.activityEmoji}>{session.icon}</Text></View>
         <View style={ui.flex}>
@@ -185,6 +190,7 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   selectedDate: { color: colors.text, fontSize: 16, fontWeight: '800', textTransform: 'capitalize', marginBottom: 8 },
   empty: { color: colors.muted, backgroundColor: colors.surface, borderRadius: 12, padding: 18, textAlign: 'center' },
   card: { padding: 12, marginBottom: 8, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, gap: 7 },
+  cardFocused: { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSurface },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   activityIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.background },
   activityEmoji: { fontSize: 23 },

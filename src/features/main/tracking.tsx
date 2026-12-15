@@ -1,4 +1,4 @@
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { type Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,30 +9,38 @@ import { classDateTime, dateFromKey, localDateKey } from '@/features/classes/cla
 import { useClassSchedule } from '@/features/classes/class-schedule-context';
 
 import { type DemoConversation, demoConversations } from './tracking-message-data';
-import { DashboardNotifications, getDashboardNotifications } from './dashboard-notifications';
-import { useAppPreferences } from '@/features/profile/profile-preferences-context';
+import type { NotificationTarget } from './dashboard-notifications';
+import { trackingSections, type TrackingSection } from './tracking-sections';
 
-const sections = ['Mensagens', 'Calendário', 'Nutrição'] as const;
+const sections = trackingSections;
 const conversations = Object.values(demoConversations);
-type Section = (typeof sections)[number];
 
-export function TrackingScreen({ scrollY, notificationsVisible, onNotificationsChange }: {
+export function TrackingScreen({ scrollY, onOpenNotifications, unreadNotificationCount, notificationRequest }: {
   scrollY: Animated.Value;
-  notificationsVisible: boolean;
-  onNotificationsChange: (visible: boolean) => void;
+  onOpenNotifications: () => void;
+  unreadNotificationCount: number;
+  notificationRequest: { requestId: number; target: Extract<NotificationTarget, { tab: 'acompanhamento' }> } | null;
 }) {
   const styles = useStyles();
   const { colors, ui } = useAppTheme();
   const scroll = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
-  const [section, setSection] = useState<Section>('Mensagens');
+  const [sectionOverride, setSectionOverride] = useState<{ requestId: number; section: TrackingSection } | null>(null);
   const [monthOffset, setMonthOffset] = useState(0);
   const [unreadIds, setUnreadIds] = useState<DemoConversation['id'][]>(() => (
     conversations.filter((conversation) => conversation.unread).map((conversation) => conversation.id)
   ));
-  const [openConversation, setOpenConversation] = useState<DemoConversation | null>(null);
-  const { classes, enrolledClassIds, notices, dismissNotice } = useClassSchedule();
-  const { preferences } = useAppPreferences();
-  const notifications = getDashboardNotifications(preferences.notifications, notices);
+  const [conversationOverride, setConversationOverride] = useState<{ requestId: number; conversation: DemoConversation | null } | null>(null);
+  const { classes, enrolledClassIds } = useClassSchedule();
+  const requestId = notificationRequest?.requestId ?? 0;
+  const section = sectionOverride?.requestId === requestId
+    ? sectionOverride.section
+    : notificationRequest?.target.section ?? 'Mensagens';
+  const requestedConversation = notificationRequest?.target.conversationId
+    ? conversations.find((item) => item.id === notificationRequest.target.conversationId) ?? null
+    : null;
+  const openConversation = conversationOverride?.requestId === requestId
+    ? conversationOverride.conversation
+    : requestedConversation;
   const now = new Date();
   const month = new Date();
   month.setDate(1);
@@ -44,24 +52,34 @@ export function TrackingScreen({ scrollY, notificationsVisible, onNotificationsC
   const upcomingClasses = classes.filter((item) => enrolledClassIds.includes(item.id) && classDateTime(item, item.startTime) > now)
     .sort((left, right) => classDateTime(left, left.startTime).getTime() - classDateTime(right, right.startTime).getTime());
 
-  function selectSection(next: Section) {
+  function selectSection(next: TrackingSection) {
     if (next === section) return;
     scroll.current?.scrollTo({ y: 0, animated: false });
-    setSection(next);
+    setSectionOverride({ requestId, section: next });
   }
 
   function viewConversation(conversation: DemoConversation) {
-    setOpenConversation(conversation);
+    setConversationOverride({ requestId, conversation });
     setUnreadIds((current) => current.filter((id) => id !== conversation.id));
   }
+
+  function closeConversation() {
+    if (openConversation) setUnreadIds((current) => current.filter((id) => id !== openConversation.id));
+    setConversationOverride({ requestId, conversation: null });
+  }
+
+  useEffect(() => {
+    if (!notificationRequest) return;
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [notificationRequest]);
 
   return (
     <View style={ui.flex}>
       <TabScrollView ref={scroll} scrollY={scrollY} showsVerticalScrollIndicator={false}>
         <View style={[ui.column, styles.content]}>
           <Text accessibilityRole="header" style={styles.title}>Acompanhamento</Text>
-          <Pressable accessibilityRole="button" style={ui.secondaryButton} onPress={() => onNotificationsChange(true)}>
-            <Text style={ui.buttonText}>Notificações ({notifications.filter((item) => item.unread).length} por ler)</Text>
+          <Pressable accessibilityRole="button" style={ui.secondaryButton} onPress={onOpenNotifications}>
+            <Text style={ui.buttonText}>Notificações ({unreadNotificationCount} por ler)</Text>
           </Pressable>
           <View accessibilityRole="tablist" style={styles.tabs}>
             {sections.map((item) => {
@@ -116,8 +134,7 @@ export function TrackingScreen({ scrollY, notificationsVisible, onNotificationsC
           </>}
         </View>
       </TabScrollView>
-      {openConversation && <ConversationView conversation={openConversation} onClose={() => setOpenConversation(null)} />}
-      {notificationsVisible && <DashboardNotifications visible notifications={notifications} onDismissNotice={dismissNotice} onClose={() => onNotificationsChange(false)} />}
+      {openConversation && <ConversationView conversation={openConversation} onClose={closeConversation} />}
     </View>
   );
 }

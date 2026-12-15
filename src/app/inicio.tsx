@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MainNavigation } from '@/components/main-navigation';
 import { useReducedMotion } from '@/components/motion';
 import { DashboardScreen } from '@/features/main/dashboard';
-import { ClassesScreen } from '@/features/classes/classes-screen';
+import { ClassesScreen, type ClassNavigationRequest } from '@/features/classes/classes-screen';
 import { MainBackdrop } from '@/features/main/main-backdrop';
 import { MainPager } from '@/features/main/main-pager';
 import { mainTabs, type MainTab, type PagerHandle } from '@/features/main/main-tabs';
@@ -14,14 +14,25 @@ import { TrainingRadialMenu } from '@/components/training-radial-menu';
 import type { TrainingAction } from '@/features/main/training-actions';
 import { SettingsScreen } from '@/features/main/settings';
 import { TrackingScreen } from '@/features/main/tracking';
+import { DashboardNotifications, getDashboardNotifications, type DashboardNotification, type NotificationTarget } from '@/features/main/dashboard-notifications';
+import { useClassSchedule } from '@/features/classes/class-schedule-context';
+import { useAppPreferences } from '@/features/profile/profile-preferences-context';
 import { useAppTheme } from '@/components/app-theme';
 
 export default function MainScreen() {
   const { ui } = useAppTheme();
+  const { preferences } = useAppPreferences();
+  const { notices, dismissNotice } = useClassSchedule();
   const pager = useRef<PagerHandle>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuOrigin, setMenuOrigin] = useState<number | null>(null);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
+  const [classNavigationRequest, setClassNavigationRequest] = useState<ClassNavigationRequest | null>(null);
+  const [trackingNotificationRequest, setTrackingNotificationRequest] = useState<{
+    requestId: number;
+    target: Extract<NotificationTarget, { tab: 'acompanhamento' }>;
+  } | null>(null);
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   useFocusEffect(useCallback(() => () => setMenuOrigin(null), []));
   const [scrollPosition] = useState(() => new Animated.Value(0));
   const [scrollOffset] = useState(() => new Animated.Value(0));
@@ -31,6 +42,10 @@ export default function MainScreen() {
     aulas: new Animated.Value(0),
     definicoes: new Animated.Value(0),
   }));
+  const notificationRequestId = useRef(0);
+  const notifications = getDashboardNotifications(preferences.notifications, notices).map((notification) => (
+    readNotificationIds.includes(notification.id) ? { ...notification, unread: false } : notification
+  ));
   const indicatorPosition = useMemo(() => Animated.add(scrollPosition, scrollOffset).interpolate({
     inputRange: [0, mainTabs.length - 1],
     outputRange: [0, mainTabs.length - 1],
@@ -63,6 +78,20 @@ export default function MainScreen() {
     pager.current?.goTo(index, animated);
   }
 
+  function openNotification(notification: DashboardNotification) {
+    const { target } = notification;
+    if (notification.unread) {
+      setReadNotificationIds((current) => current.includes(notification.id) ? current : [...current, notification.id]);
+    }
+    const requestId = ++notificationRequestId.current;
+    if (target.tab === 'aulas') {
+      setClassNavigationRequest({ date: target.date, classId: target.classId, requestId });
+    }
+    if (target.tab === 'acompanhamento') setTrackingNotificationRequest({ target, requestId });
+    setNotificationsVisible(false);
+    goTo(target.tab, false);
+  }
+
   return (
     <SafeAreaView style={ui.screen}>
       <MainBackdrop activeIndex={activeIndex} pagePosition={indicatorPosition} scrollOffsets={backdropOffsets} />
@@ -83,14 +112,20 @@ export default function MainScreen() {
             scrollY={verticalOffsets.inicio}
             openSettings={() => goTo('definicoes')}
             openClasses={() => goTo('aulas')}
-            openNotifications={() => {
-              goTo('acompanhamento', false);
-              setNotificationsVisible(true);
-            }}
+            openNotifications={() => setNotificationsVisible(true)}
           />,
-          acompanhamento: <TrackingScreen scrollY={verticalOffsets.acompanhamento} notificationsVisible={notificationsVisible}
-            onNotificationsChange={setNotificationsVisible} />,
-          aulas: <ClassesScreen scrollY={verticalOffsets.aulas} />,
+          acompanhamento: <TrackingScreen
+            scrollY={verticalOffsets.acompanhamento}
+            onOpenNotifications={() => setNotificationsVisible(true)}
+            unreadNotificationCount={notifications.filter((notification) => notification.unread).length}
+            notificationRequest={trackingNotificationRequest}
+          />,
+          aulas: <ClassesScreen
+            key={classNavigationRequest?.requestId ?? 'default'}
+            scrollY={verticalOffsets.aulas}
+            initialDate={classNavigationRequest?.date}
+            initialClassId={classNavigationRequest?.classId}
+          />,
           definicoes: <SettingsScreen scrollY={verticalOffsets.definicoes} />,
         }}
       />
@@ -102,6 +137,13 @@ export default function MainScreen() {
         onOpen={(origin) => { Keyboard.dismiss(); setMenuOrigin(origin); }}
       />
       {menuOrigin !== null && <TrainingRadialMenu originBottom={menuOrigin} onDismiss={dismissTrainingMenu} />}
+      {notificationsVisible && <DashboardNotifications
+        visible
+        notifications={notifications}
+        onDismissNotice={dismissNotice}
+        onClose={() => setNotificationsVisible(false)}
+        onOpenNotification={openNotification}
+      />}
     </SafeAreaView>
   );
 }
