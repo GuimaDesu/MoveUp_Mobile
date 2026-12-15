@@ -56,7 +56,6 @@ export function SettingsScreen({ scrollY }: { scrollY: Animated.Value }) {
           {storageError ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>As preferências podem não ficar guardadas neste dispositivo. Tenta novamente.</Text> : null}
 
           <SettingsSection title="Conta">
-            <SettingsLink label="Alterar nome de utilizador" disabled={!ready} onPress={() => showPanel('name')} />
             <SettingsLink label="Alterar palavra-passe" onPress={() => showPanel('password')} />
           </SettingsSection>
 

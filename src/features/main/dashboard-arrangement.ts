@@ -15,7 +15,7 @@ export function moveDashboardSection(sections: readonly HomeSection[], id: HomeS
   const visible = sections.filter((item) => item.visible && item.id !== id);
   const hidden = sections.filter((item) => !item.visible && item.id !== id);
   const destination = target.visible ? visible : hidden;
-  destination.splice(Math.max(0, Math.min(target.index, destination.length)), 0, { id, visible: target.visible });
+  destination.splice(Math.max(0, Math.min(target.index, destination.length)), 0, { ...section, visible: target.visible });
   return [...visible, ...hidden];
 }
 
@@ -23,6 +23,7 @@ export function findDashboardDrop(
   x: number,
   y: number,
   sourceVisible: boolean,
+  sourceIndex: number,
   zones: DashboardZones,
   tiles: readonly DashboardTile[],
 ): DashboardDrop | null {
@@ -45,5 +46,6 @@ export function findDashboardDrop(
 
   if (!closest) return { visible, index: 0 };
   const afterTile = y > closest.y + closest.height || (y >= closest.y && x > closest.x + closest.width / 2);
-  return { visible, index: closest.index + (sourceVisible !== visible && afterTile ? 1 : 0) };
+  const insertionIndex = closest.index - (sourceVisible === visible && sourceIndex < closest.index ? 1 : 0);
+  return { visible, index: Math.max(0, insertionIndex + (afterTile ? 1 : 0)) };
 }

@@ -1,4 +1,5 @@
 import * as SplashScreen from 'expo-splash-screen';
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Image, type ImageSourcePropType, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -95,6 +96,7 @@ export function AppLaunch({ children }: { children: ReactNode }) {
   return (
     <View style={ui.flex}>
       <StatusBar style={visible || mode === 'dark' ? 'light' : 'dark'} />
+      <NavigationBar style={mode === 'dark' ? 'light' : 'dark'} />
       <View
         style={ui.flex}
         pointerEvents={visible ? 'none' : 'auto'}

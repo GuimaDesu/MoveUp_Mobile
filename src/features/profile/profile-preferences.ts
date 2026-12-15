@@ -1,10 +1,21 @@
 export type NotificationCategory = 'gym' | 'classes' | 'coaching';
 
-const homeSectionIds = ['entryCode', 'objectives', 'evolution', 'agenda'] as const;
+const homeSectionIds = ['entryCode', 'objectives', 'evolution', 'trainingPlan', 'nextClass', 'recentActivity', 'personalRecord', 'trainerMessage', 'agenda'] as const;
 export type HomeSectionId = (typeof homeSectionIds)[number];
-export type HomeSection = { id: HomeSectionId; visible: boolean };
+export type HomeSectionSize = 'small' | 'wide';
+export type HomeSection = { id: HomeSectionId; visible: boolean; size: HomeSectionSize };
 
-const defaultHomeSections: readonly HomeSection[] = homeSectionIds.map((id) => ({ id, visible: true }));
+const compactHomeSectionIds: readonly HomeSectionId[] = ['entryCode', 'objectives', 'evolution'];
+
+export function canUseCompactHomeSection(id: HomeSectionId) {
+  return compactHomeSectionIds.includes(id);
+}
+
+const defaultHomeSections: readonly HomeSection[] = homeSectionIds.map((id) => ({
+  id,
+  visible: id === 'entryCode' || id === 'objectives' || id === 'evolution',
+  size: id === 'entryCode' ? 'small' : 'wide',
+}));
 
 export type AppPreferences = {
   displayName: string;
@@ -39,7 +50,11 @@ function readHomeSections(value: unknown): readonly HomeSection[] {
     if (!entry || typeof entry !== 'object' || !('id' in entry) || !('visible' in entry)) continue;
     const id = homeSectionIds.find((sectionId) => sectionId === entry.id);
     if (id && typeof entry.visible === 'boolean' && !sections.has(id)) {
-      sections.set(id, { id, visible: entry.visible });
+      sections.set(id, {
+        id,
+        visible: id === 'agenda' && !('size' in entry) ? false : entry.visible,
+        size: 'size' in entry && entry.size === 'small' && canUseCompactHomeSection(id) ? 'small' : 'wide',
+      });
     }
   }
 

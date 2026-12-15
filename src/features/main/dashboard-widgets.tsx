@@ -3,17 +3,22 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import { Reveal } from '@/components/motion';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
+import type { HomeSectionId } from '@/features/profile/profile-preferences';
+
+import { DashboardIcon } from './dashboard-icon';
 
 export function DashboardEntrance({ children, order = 0 }: { children: ReactNode; order?: number }) {
   return <Reveal order={order}>{children}</Reveal>;
 }
 
-export function DashboardSection({ title, trailing }: { title: string; trailing?: string }) {
+export function DashboardSection({ title, trailing, sectionId, compact = false }: { title: string; trailing?: string; sectionId?: HomeSectionId; compact?: boolean }) {
   const styles = useStyles();
+  const { colors } = useAppTheme();
   return (
-    <View style={styles.sectionHeading}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
-      {trailing ? <Text style={styles.trailing}>{trailing}</Text> : null}
+    <View style={[styles.sectionHeading, compact && styles.compactSectionHeading]}>
+      {sectionId ? <DashboardIcon name={sectionId} color={colors.accentStrong} size={compact ? 16 : 19} /> : null}
+      <Text accessibilityRole="header" numberOfLines={1} style={[styles.sectionTitle, compact && styles.compactSectionTitle]}>{title}</Text>
+      {trailing ? <Text numberOfLines={1} style={[styles.trailing, compact && styles.compactTrailing]}>{trailing}</Text> : null}
     </View>
   );
 }
@@ -103,9 +108,12 @@ export function EvolutionChart({ values, labels, unit, exercise, change, record,
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 7 },
-  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 7 },
+  compactSectionHeading: { gap: 5, marginBottom: 2 },
+  sectionTitle: { flex: 1, minWidth: 0, color: colors.text, fontSize: 16, fontWeight: '800' },
+  compactSectionTitle: { fontSize: 12, lineHeight: 16 },
   trailing: { color: colors.muted, fontSize: 11 },
+  compactTrailing: { fontSize: 10, flexShrink: 0 },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 13, borderRadius: 11, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   priorityNotice: { borderLeftWidth: 3, borderLeftColor: colors.accent },
   noticeTitle: { color: colors.text, fontSize: 14, fontWeight: '700' },

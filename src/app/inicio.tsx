@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Animated, BackHandler, Keyboard, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Animated, BackHandler, Keyboard, Platform, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MainNavigation } from '@/components/main-navigation';
 import { useReducedMotion } from '@/components/motion';
@@ -21,6 +21,7 @@ import { useAppTheme } from '@/components/app-theme';
 
 export default function MainScreen() {
   const { ui } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { preferences } = useAppPreferences();
   const { notices, dismissNotice } = useClassSchedule();
   const pager = useRef<PagerHandle>(null);
@@ -43,6 +44,7 @@ export default function MainScreen() {
     definicoes: new Animated.Value(0),
   }));
   const notificationRequestId = useRef(0);
+  const classNavigationRequestId = useRef(0);
   const notifications = getDashboardNotifications(preferences.notifications, notices).map((notification) => (
     readNotificationIds.includes(notification.id) ? { ...notification, unread: false } : notification
   ));
@@ -78,6 +80,21 @@ export default function MainScreen() {
     pager.current?.goTo(index, animated);
   }
 
+  function openClass(date?: string, classId?: string) {
+    if (date || classId) {
+      setClassNavigationRequest({ date, classId, requestId: ++classNavigationRequestId.current });
+    }
+    goTo('aulas');
+  }
+
+  function openTrainerMessage() {
+    setTrackingNotificationRequest({
+      requestId: ++notificationRequestId.current,
+      target: { tab: 'acompanhamento', section: 'Mensagens', conversationId: 'trainer' },
+    });
+    goTo('acompanhamento');
+  }
+
   function openNotifications() {
     const viewedIds = notifications.filter((notification) => notification.unread).map((notification) => notification.id);
     if (viewedIds.length) {
@@ -97,30 +114,40 @@ export default function MainScreen() {
     }
     if (target.tab === 'acompanhamento') setTrackingNotificationRequest({ target, requestId });
     setNotificationsVisible(false);
-    goTo(target.tab, false);
+    goTo(target.tab);
   }
 
   return (
-    <SafeAreaView style={ui.screen}>
+    <SafeAreaView edges={['left', 'right']} style={ui.screen}>
       <MainBackdrop activeIndex={activeIndex} pagePosition={indicatorPosition} scrollOffsets={backdropOffsets} />
-      <MainPager
-        ref={pager}
-        activeIndex={activeIndex}
-        scrollPosition={scrollPosition}
-        scrollOffset={scrollOffset}
-        onSelect={(index) => {
-          if (mainTabs[index] && index !== activeIndex) {
-            setMenuOrigin(null);
-            setActiveIndex(index);
-          }
-        }}
-        pages={{
+      <View style={[ui.flex, { paddingTop: insets.top }]}>
+        <MainPager
+          ref={pager}
+          activeIndex={activeIndex}
+          scrollPosition={scrollPosition}
+          scrollOffset={scrollOffset}
+          onSelect={(index) => {
+            if (mainTabs[index] && index !== activeIndex) {
+              setMenuOrigin(null);
+              setActiveIndex(index);
+            }
+          }}
+          pages={{
           inicio: <DashboardScreen
             active={active === 'inicio'}
             scrollY={verticalOffsets.inicio}
             readNotificationIds={readNotificationIds}
             openSettings={() => goTo('definicoes')}
-            openClasses={() => goTo('aulas')}
+            openClasses={openClass}
+            openTraining={() => router.push({ pathname: '/treino', params: { action: 'training' } })}
+            openHistory={(selection) => router.push({ pathname: '/treino', params: {
+              action: 'history',
+              ...(selection?.entryId ? { entry: selection.entryId } : {}),
+              ...(selection?.exerciseId ? { exercise: selection.exerciseId } : {}),
+            } })}
+            openObjectives={() => router.push({ pathname: '/treino', params: { action: 'objectives' } })}
+            openEvolution={() => router.push({ pathname: '/treino', params: { action: 'evolution' } })}
+            openTrainerMessage={openTrainerMessage}
             openNotifications={openNotifications}
           />,
           acompanhamento: <TrackingScreen
@@ -136,15 +163,16 @@ export default function MainScreen() {
             initialClassId={classNavigationRequest?.classId}
           />,
           definicoes: <SettingsScreen scrollY={verticalOffsets.definicoes} />,
-        }}
-      />
-      <MainNavigation
-        active={active}
-        position={reducedMotion || Platform.OS === 'web' ? activeIndex : indicatorPosition}
-        onSelect={(tab) => goTo(tab, false)}
-        menuOpen={menuOrigin !== null}
-        onOpen={(origin) => { Keyboard.dismiss(); setMenuOrigin(origin); }}
-      />
+          }}
+        />
+        <MainNavigation
+          active={active}
+          position={reducedMotion ? activeIndex : indicatorPosition}
+          onSelect={(tab) => goTo(tab)}
+          menuOpen={menuOrigin !== null}
+          onOpen={(origin) => { Keyboard.dismiss(); setMenuOrigin(origin); }}
+        />
+      </View>
       {menuOrigin !== null && <TrainingRadialMenu originBottom={menuOrigin} onDismiss={dismissTrainingMenu} />}
       {notificationsVisible && <DashboardNotifications
         visible

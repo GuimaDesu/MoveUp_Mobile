@@ -14,17 +14,30 @@ function describe(set: TrainingSet) {
   return set.reps + ' rep. × ' + set.load.toLocaleString('pt-PT') + ' kg';
 }
 
-export function HistoryScreen() {
+export function HistoryScreen({ selectedActivityId, selectedExerciseId }: { selectedActivityId?: string; selectedExerciseId?: string }) {
   const { ui } = useAppTheme();
   const { history } = useDemoSession();
-  const [expanded, setExpanded] = useState<string>();
+  const [expanded, setExpanded] = useState<string | undefined>(selectedActivityId);
   const progress = exerciseProgress(history);
+  const selectedExerciseName = selectedExerciseId
+    ? exerciseCatalog.find((exercise) => exercise.id === selectedExerciseId)?.name ?? selectedExerciseId
+    : undefined;
+  const selectedLoads = selectedExerciseId ? history.flatMap((entry) => entry.sets
+    .filter((set) => set.exerciseId === selectedExerciseId)
+    .map((set) => set.load)) : [];
+  const selectedRecord = selectedLoads.length ? Math.max(...selectedLoads) : null;
+
   return (
     <ScrollView contentContainerStyle={ui.tabScroll}>
       <View style={[ui.column, styles.content]}>
         <Text accessibilityRole="header" style={[ui.buttonText, styles.heading]}>Histórico</Text>
         <Text style={ui.muted}>Registos desta demonstração. São apagados ao terminar a sessão ou fechar a aplicação.</Text>
         {history.length === 0 && <Text style={ui.buttonText}>Ainda não registaste atividades.</Text>}
+        {selectedExerciseName && selectedRecord !== null && <View accessibilityRole="summary" style={[ui.secondaryButton, styles.focusedRecord]}>
+          <Text style={ui.label}>RECORD PESSOAL</Text>
+          <Text style={[ui.buttonText, styles.focusedRecordTitle]}>{selectedExerciseName}</Text>
+          <Text style={ui.muted}>{selectedRecord.toLocaleString('pt-PT')} kg</Text>
+        </View>}
         {history.map((entry) => (
           <View key={entry.id} style={ui.group}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === entry.id }} style={ui.secondaryButton}
@@ -113,6 +126,8 @@ export function ManualActivityScreen({ onSaved }: { onSaved: () => void }) {
 
 const styles = StyleSheet.create({
   heading: { fontSize: 28, textAlign: 'left', fontWeight: '900' },
+  focusedRecord: { gap: 5 },
+  focusedRecordTitle: { fontSize: 17, fontWeight: '800' },
   content: { gap: 12 }, fields: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 16 },

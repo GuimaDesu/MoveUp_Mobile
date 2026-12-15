@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Animated, Pressable, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/components/app-theme';
+import { DashboardWidgetDetail } from '@/features/main/dashboard-widget-detail';
 import { HistoryScreen, ManualActivityScreen } from '@/features/main/activity-log';
 import { ExerciseCatalogScreen } from '@/features/main/exercise-catalog';
 import { ScannerScreen } from '@/features/main/scanner';
@@ -10,7 +11,7 @@ import { TrainingScreen } from '@/features/main/training';
 import { type TrainingAction } from '@/features/main/training-actions';
 
 export default function TrainingRoute() {
-  const { action, exercise } = useLocalSearchParams<{ action?: string; exercise?: string }>();
+  const { action, exercise, entry } = useLocalSearchParams<{ action?: string; exercise?: string; entry?: string }>();
   const { ui } = useAppTheme();
   const active = useIsFocused();
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -42,7 +43,13 @@ export default function TrainingRoute() {
       screen = <ManualActivityScreen onSaved={() => router.replace(destination('history'))} />;
       break;
     case 'history':
-      screen = <HistoryScreen />;
+      screen = <HistoryScreen key={`${entry ?? ''}-${exercise ?? ''}`} selectedActivityId={entry} selectedExerciseId={exercise} />;
+      break;
+    case 'objectives':
+      screen = <DashboardWidgetDetail section="objectives" />;
+      break;
+    case 'evolution':
+      screen = <DashboardWidgetDetail section="evolution" />;
       break;
     default:
       return <Redirect href="/inicio" />;

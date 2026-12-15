@@ -1,10 +1,12 @@
 import { Fragment, useMemo, useState } from 'react';
-import { MenuHub } from './training-radial-menu';
 import { Animated, I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { MainNavigationIcon } from '@/components/main-navigation-icon';
 import { mainTabs, type MainTab } from '@/features/main/main-tabs';
+
+import { MenuHub } from './training-radial-menu';
 
 export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }: {
   menuOpen: boolean;
@@ -15,6 +17,7 @@ export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }:
 }) {
   const styles = useStyles();
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const [barWidth, setBarWidth] = useState(0);
   const [barHeight, setBarHeight] = useState(64);
   const tabWidth = barWidth / (mainTabs.length + 1);
@@ -35,7 +38,7 @@ export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }:
   ), [position]);
 
   return (
-    <View style={styles.surface}>
+    <View style={[styles.surface, { paddingBottom: insets.bottom }]}>
       <View
         onLayout={({ nativeEvent: { layout } }) => {
           setBarWidth(layout.width);

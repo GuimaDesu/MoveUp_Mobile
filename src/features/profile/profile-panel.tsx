@@ -5,12 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { useDemoSession } from '@/features/session/demo-session';
 
-import { useAppPreferences } from './profile-preferences-context';
-import { isDisplayNameValid, normalizeDisplayName } from './profile-preferences';
 import { TrainingProfileForm } from './training-profile-form';
 
 const panelTitles = {
-  name: 'Alterar nome de utilizador',
   password: 'Alterar palavra-passe',
   training: 'Editar dados de treino',
   terms: 'Termos da demonstração',
@@ -45,7 +42,6 @@ export function ProfilePanel({ name, onClose, onSave }: { name: ProfilePanelName
                 <Text style={ui.accentText}>‹  Voltar ao perfil</Text>
               </Pressable>
               <Text accessibilityRole="header" style={styles.title}>{panelTitles[name]}</Text>
-              {name === 'name' ? <NameForm onSave={onSave} /> : null}
               {name === 'password' ? <PasswordForm onSave={onSave} /> : null}
               {name === 'training' ? <TrainingProfileForm onSaved={() => onSave('Dados de treino atualizados.')} /> : null}
               {name === 'terms' ? <DemoTerms /> : null}
@@ -64,45 +60,6 @@ export function ProfilePanel({ name, onClose, onSave }: { name: ProfilePanelName
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
-  );
-}
-
-function NameForm({ onSave }: { onSave: (message: string) => void }) {
-  const { ui } = useAppTheme();
-  const styles = useStyles();
-  const { preferences, updatePreferences } = useAppPreferences();
-  const [value, setValue] = useState(preferences.displayName);
-  const [error, setError] = useState('');
-
-  function save() {
-    const displayName = normalizeDisplayName(value);
-    if (!isDisplayNameValid(displayName)) {
-      setError('Escreve um nome válido com 2 a 50 caracteres.');
-      return;
-    }
-    updatePreferences((current) => ({ ...current, displayName }));
-    onSave('Nome de utilizador atualizado.');
-  }
-
-  return (
-    <>
-      <View style={ui.group}>
-        <Text style={ui.label}>NOME DE UTILIZADOR</Text>
-        <TextInput
-          accessibilityLabel="Nome de utilizador"
-          autoCapitalize="words"
-          autoComplete="off"
-          maxLength={50}
-          onChangeText={setValue}
-          onSubmitEditing={save}
-          returnKeyType="done"
-          style={[ui.input, styles.field]}
-          value={value}
-        />
-      </View>
-      {error ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{error}</Text> : null}
-      <PanelButton onPress={save}>Guardar nome</PanelButton>
-    </>
   );
 }
 
