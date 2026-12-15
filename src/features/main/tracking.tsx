@@ -1,4 +1,4 @@
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { type Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,13 +12,15 @@ import { useClassSchedule } from '@/features/classes/class-schedule-context';
 import { type DemoConversation, demoConversations } from './tracking-message-data';
 import type { NotificationTarget } from './dashboard-notifications';
 import { trackingSections, type TrackingSection } from './tracking-sections';
+import { createDemoAttendanceHistory } from './tracking-attendance';
 
 const sections = trackingSections;
 const conversations = Object.values(demoConversations);
 
-export function TrackingScreen({ scrollY, onOpenNotifications, unreadNotificationCount, notificationRequest }: {
+export function TrackingScreen({ scrollY, onOpenNotifications, onUnreadMessagesChange, unreadNotificationCount, notificationRequest }: {
   scrollY: Animated.Value;
   onOpenNotifications: () => void;
+  onUnreadMessagesChange: (hasUnread: boolean) => void;
   unreadNotificationCount: number;
   notificationRequest: { requestId: number; target: Extract<NotificationTarget, { tab: 'acompanhamento' }> } | null;
 }) {
@@ -27,9 +29,14 @@ export function TrackingScreen({ scrollY, onOpenNotifications, unreadNotificatio
   const scroll = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const [sectionOverride, setSectionOverride] = useState<{ requestId: number; section: TrackingSection } | null>(null);
   const [monthOffset, setMonthOffset] = useState(0);
+  const [attendanceHistory] = useState(createDemoAttendanceHistory);
+  const attendanceByDate = useMemo(() => new Map(attendanceHistory.map((record) => [record.date, record])), [attendanceHistory]);
   const [unreadIds, setUnreadIds] = useState<DemoConversation['id'][]>(() => (
     conversations.filter((conversation) => conversation.unread).map((conversation) => conversation.id)
   ));
+  useEffect(() => {
+    onUnreadMessagesChange(unreadIds.length > 0);
+  }, [onUnreadMessagesChange, unreadIds.length]);
   const [conversationOverride, setConversationOverride] = useState<{ requestId: number; conversation: DemoConversation | null } | null>(null);
   const { classes, enrolledClassIds } = useClassSchedule();
   const requestId = notificationRequest?.requestId ?? 0;
@@ -130,7 +137,35 @@ export function TrackingScreen({ scrollY, onOpenNotifications, unreadNotificatio
           </>}
           {section === 'Calendário' && <>
             <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Calendário pessoal</Text></View>
-            <View style={styles.calendar}><View style={styles.monthRow}><Pressable accessibilityLabel="Mês anterior" onPress={() => setMonthOffset((value) => value - 1)} style={styles.monthButton}><Text style={styles.monthArrow}>‹</Text></Pressable><Text style={styles.monthTitle}>{monthLabel}</Text><Pressable accessibilityLabel="Próximo mês" onPress={() => setMonthOffset((value) => value + 1)} style={styles.monthButton}><Text style={styles.monthArrow}>›</Text></Pressable></View><View style={styles.week}>{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((day, i) => <Text key={`${day}-${i}`} style={styles.weekday}>{day}</Text>)}</View><View style={styles.days}>{Array.from({ length: Math.ceil((mondayOffset + daysInMonth) / 7) * 7 }, (_, i) => { const date = i - mondayOffset + 1; const key = date > 0 && date <= daysInMonth ? localDateKey(new Date(month.getFullYear(), month.getMonth(), date)) : ''; const active = key !== '' && classDayKeys.has(key); const today = date === new Date().getDate() && monthOffset === 0; return <View key={i} style={styles.dayCell}>{date > 0 && date <= daysInMonth ? <View style={[styles.dayNumber, today && styles.today, active && styles.eventDay]}><Text style={[styles.dayText, today && styles.todayText]}>{date}</Text></View> : null}{active && <View style={styles.dayDot} />}</View>; })}</View><View style={styles.legend}><Legend color={colors.accent} label="Treino / sessão" /><Legend color="#E6B766" label="Consulta" /><Legend color="#69707A" label="Descanso" /></View></View>
+            <View style={styles.calendar}><View style={styles.monthRow}><Pressable accessibilityLabel="Mês anterior" onPress={() => setMonthOffset((value) => value - 1)} style={styles.monthButton}><Text style={styles.monthArrow}>‹</Text></Pressable><Text style={styles.monthTitle}>{monthLabel}</Text><Pressable accessibilityLabel="Próximo mês" onPress={() => setMonthOffset((value) => value + 1)} style={styles.monthButton}><Text style={styles.monthArrow}>›</Text></Pressable></View><View style={styles.week}>{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((day, i) => <Text key={`${day}-${i}`} style={styles.weekday}>{day}</Text>)}</View><View style={styles.days}>{Array.from({ length: Math.ceil((mondayOffset + daysInMonth) / 7) * 7 }, (_, i) => { const date = i - mondayOffset + 1; const key = date > 0 && date <= daysInMonth ? localDateKey(new Date(month.getFullYear(), month.getMonth(), date)) : ''; const active = key !== '' && classDayKeys.has(key); const today = date === new Date().getDate() && monthOffset === 0; return <View key={i} style={styles.dayCell}>{date > 0 && date <= daysInMonth ? <View style={[styles.dayNumber, today && styles.today, active && styles.eventDay]}><Text style={[styles.dayText, today && styles.todayText]}>{date}</Text></View> : null}{attendanceByDate.has(key) && <View style={[styles.dayDot, attendanceByDate.get(key)?.status === 'attended' ? styles.dayDotPresent : styles.dayDotAbsent]} />}</View>; })}</View><View style={styles.legend}><Legend color="#FFFFFF" borderColor="#89909A" label="Presença" /><Legend color={colors.accent} label="Ausência" /><Legend color={colors.surface} borderColor={colors.accentBorder} label="Aula marcada" /></View></View>
+            <Heading title={'Hist\u00f3rico de entradas e sa\u00eddas'} />
+            <View style={styles.attendanceList}>
+              {attendanceHistory.map((record, index) => {
+                const attended = record.status === 'attended';
+                const dateLabel = new Intl.DateTimeFormat('pt-PT', {
+                  weekday: 'short',
+                  day: '2-digit',
+                  month: 'short',
+                }).format(dateFromKey(record.date));
+
+                return (
+                  <View key={record.id} style={[styles.attendanceRow, index > 0 && styles.attendanceDivider]}>
+                    <View style={[styles.attendanceMarker, attended ? styles.attendanceMarkerPresent : styles.attendanceMarkerAbsent]} />
+                    <View style={ui.flex}>
+                      <Text style={styles.attendanceDate}>{dateLabel}</Text>
+                      <Text style={styles.mutedSmall}>
+                        {attended
+                          ? `Entrada \u00e0s ${record.entryTime ?? '--'} \u00b7 Sa\u00edda \u00e0s ${record.exitTime ?? '--'}`
+                          : 'Sem entrada ou saída registadas'}
+                      </Text>
+                    </View>
+                    <Text style={[styles.attendanceStatus, attended ? styles.attendanceStatusPresent : styles.attendanceStatusAbsent]}>
+                      {attended ? 'Presença' : 'Ausência'}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
             <Heading title="Próximas aulas reservadas" />
             {upcomingClasses.length ? <View style={styles.list}>{upcomingClasses.slice(0, 4).map((item) => <EventRow key={item.id} day={dateFromKey(item.date).toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric' })} time={item.startTime} title={item.activity} type="Inscrição confirmada · demonstração" />)}</View> : <Text style={styles.muted}>Ainda não tens aulas reservadas.</Text>}
             <DemoNote text="Marcações, presenças e histórico apresentados como dados fictícios." />
@@ -220,9 +255,9 @@ function EventRow({ day, time, title, type }: { day: string; time: string; title
   const { ui } = useAppTheme();
   return <View style={styles.eventRow}><View style={styles.eventDate}><Text style={styles.eventDayLabel}>{day}</Text><Text style={styles.mutedSmall}>{time}</Text></View><View style={styles.eventMarker} /><View style={ui.flex}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.muted}>{type}</Text></View></View>;
 }
-function Legend({ color, label }: { color: string; label: string }) {
+function Legend({ color, label, borderColor }: { color: string; label: string; borderColor?: string }) {
   const styles = useStyles();
-  return <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: color }]} /><Text style={styles.mutedSmall}>{label}</Text></View>;
+  return <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: color }, borderColor && { borderWidth: 1, borderColor }]} /><Text style={styles.mutedSmall}>{label}</Text></View>;
 }
 function DemoNote({ text }: { text: string }) {
   const styles = useStyles();
@@ -231,6 +266,18 @@ function DemoNote({ text }: { text: string }) {
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
   content: { gap: 10 },
+  attendanceList: { paddingHorizontal: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13 },
+  attendanceRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10 },
+  attendanceDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  attendanceMarker: { width: 8, height: 8, borderRadius: 4 },
+  attendanceMarkerPresent: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#89909A' },
+  attendanceMarkerAbsent: { backgroundColor: colors.accent },
+  attendanceDate: { color: colors.text, fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
+  attendanceStatus: { overflow: 'hidden', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 5, fontSize: 9, fontWeight: '800' },
+  attendanceStatusPresent: { color: colors.success, backgroundColor: colors.successSurface },
+  attendanceStatusAbsent: { color: colors.accent, backgroundColor: colors.accentSurface },
+  dayDotPresent: { width: 6, height: 6, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#89909A' },
+  dayDotAbsent: { width: 6, height: 6, backgroundColor: colors.accent },
   title: { color: colors.text, fontSize: 27, lineHeight: 33, fontWeight: '800', letterSpacing: -0.3 }, subtitle: { color: colors.muted, fontSize: 13, marginTop: 2 },
   notificationButton: { flexDirection: 'row', gap: 9 },
   notificationBadge: { minWidth: 19, height: 19, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: colors.accent },

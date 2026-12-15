@@ -28,6 +28,7 @@ export default function MainScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuOrigin, setMenuOrigin] = useState<number | null>(null);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
+  const [hasUnreadPersonalMessages, setHasUnreadPersonalMessages] = useState(false);
   const [classNavigationRequest, setClassNavigationRequest] = useState<ClassNavigationRequest | null>(null);
   const [trackingNotificationRequest, setTrackingNotificationRequest] = useState<{
     requestId: number;
@@ -153,6 +154,7 @@ export default function MainScreen() {
           acompanhamento: <TrackingScreen
             scrollY={verticalOffsets.acompanhamento}
             onOpenNotifications={openNotifications}
+            onUnreadMessagesChange={setHasUnreadPersonalMessages}
             unreadNotificationCount={notifications.filter((notification) => notification.unread).length}
             notificationRequest={trackingNotificationRequest}
           />,
@@ -167,6 +169,8 @@ export default function MainScreen() {
         />
         <MainNavigation
           active={active}
+          personalHasUnread={hasUnreadPersonalMessages || notifications.some((notification) => notification.unread && notification.kind !== 'message' && notification.target.tab === 'acompanhamento')}
+          classesHasUnread={notifications.some((notification) => notification.unread && notification.target.tab === 'aulas')}
           position={reducedMotion ? activeIndex : indicatorPosition}
           onSelect={(tab) => goTo(tab)}
           menuOpen={menuOrigin !== null}

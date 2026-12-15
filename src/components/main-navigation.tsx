@@ -8,10 +8,12 @@ import { mainTabs, type MainTab } from '@/features/main/main-tabs';
 
 import { MenuHub } from './training-radial-menu';
 
-export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }: {
+export function MainNavigation({ active, position, onSelect, onOpen, menuOpen, personalHasUnread, classesHasUnread }: {
   menuOpen: boolean;
   onOpen: (originBottom: number) => void;
   active: MainTab;
+  personalHasUnread: boolean;
+  classesHasUnread: boolean;
   position: number | Animated.AnimatedInterpolation<number>;
   onSelect: (tab: MainTab) => void;
 }) {
@@ -59,6 +61,7 @@ export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }:
         )}
         {mainTabs.map(({ title, id, icon }, index) => {
           const selected = id === active;
+          const showUnread = id === 'acompanhamento' ? personalHasUnread : id === 'aulas' && classesHasUnread;
           return (
             <Fragment key={id}>
             {index === 2 && <Pressable accessibilityRole="button" accessibilityLabel="Menu de treino"
@@ -69,7 +72,7 @@ export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }:
             <Pressable
               accessibilityRole="tab"
               accessibilityState={{ selected }}
-              accessibilityLabel={title}
+              accessibilityLabel={showUnread ? `${title}, notificações por ler` : title}
               onPress={() => {
                 if (!selected) onSelect(id);
               }}
@@ -78,6 +81,7 @@ export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }:
               <View style={styles.tabContent}>
                 <View style={styles.iconSlot}>
                   <MainNavigationIcon name={icon} color={colors.muted} />
+                  {showUnread && <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={styles.unreadDot} />}
                 </View>
                 <Text style={styles.label}>{title}</Text>
                 <Animated.View
@@ -89,6 +93,7 @@ export function MainNavigation({ active, position, onSelect, onOpen, menuOpen }:
                 >
                   <View style={styles.iconSlot}>
                     <MainNavigationIcon name={icon} color={colors.accentSelected} />
+                    {showUnread && <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={styles.unreadDot} />}
                   </View>
                   <Text style={[styles.label, styles.selected]}>{title}</Text>
                 </Animated.View>
@@ -115,7 +120,8 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   tab: { flex: 1, minHeight: 60, paddingHorizontal: 2, paddingTop: 6, paddingBottom: 8 },
   hubSlot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tabContent: { gap: 3, alignItems: 'center' },
-  iconSlot: { minHeight: 32, justifyContent: 'center', alignItems: 'center' },
+  iconSlot: { width: 32, height: 32, justifyContent: 'center', alignItems: 'center' },
+  unreadDot: { position: 'absolute', top: 2, right: 0, width: 9, height: 9, borderRadius: 5, backgroundColor: '#EF4444', borderWidth: 1.5, borderColor: colors.surfaceLow },
   label: { color: colors.muted, fontSize: 11, fontWeight: '600', textAlign: 'center' },
   selected: { color: colors.accentSelected },
   pressed: { opacity: 0.6 },
