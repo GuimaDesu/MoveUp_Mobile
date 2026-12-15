@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Reveal } from '@/components/motion';
 import { muscleGroups, searchExercises } from '@/features/training/catalog';
 import { ExerciseInstructions } from '@/features/training/exercise-instructions';
+import { ExerciseMedia } from '@/features/training/exercise-media';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
 import { PlanExerciseButton } from '@/features/training/plan-exercise-button';
@@ -73,6 +74,8 @@ export function ExerciseCatalogScreen({ openScanner, openPlan }: { openScanner: 
                   </Pressable>
                 </View>
                 {expanded === exercise.id && <>
+                  <Text style={ui.muted}>{exercise.description}</Text>
+                  <ExerciseMedia exercise={exercise} />
                   <ExerciseInstructions exercise={exercise} />
                   <PlanExerciseButton exercise={exercise} openPlan={openPlan} />
                 </>}

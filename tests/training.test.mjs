@@ -29,6 +29,6 @@ test('equipment only matches registered QR codes and search ignores accents', ()
   assert.equal(findEquipment(' MOVEUP:LEG-PRESS ')?.id, 'leg-press');
   assert.equal(findEquipment('https://example.test/leg-press'), undefined);
   assert.equal(findEquipment('moveup:unknown'), undefined);
-  assert.deepEqual(searchExercises('quadriceps maquina', 'Pernas').map(({ id }) => id), ['leg-press']);
+  assert.deepEqual(searchExercises('quadriceps maquina', 'Pernas').map(({ id }) => id), ['leg-press', 'leg-extension']);
   assert.equal(searchExercises('triceps', 'Costas').length, 0);
 });

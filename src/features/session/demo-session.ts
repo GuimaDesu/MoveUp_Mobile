@@ -13,16 +13,18 @@ type DemoSession = {
   hasChangedPassword: boolean;
   signOut: () => Promise<void>;
   sets: RecordedTrainingSet[];
+  planId: string;
   exercises: PlannedExercise[];
   history: WorkoutEntry[];
   includeExercise: (exercise: EquipmentExercise) => void;
   finishWorkout: () => void;
   saveActivity: (entry: WorkoutEntry) => void;
   recordSet: (entry: TrainingSet, expectedCount: number) => void;
+  selectPlan: (planId: string) => void;
+  selectWorkoutExercise: (exerciseId: string) => void;
   startWorkout: (exerciseId: string) => void;
   currentExerciseId: string | null;
   startedAt: number | null;
-  lastRecordedAt: number | null;
 };
 
 export const DemoSessionContext = createContext<DemoSession | null>(null);

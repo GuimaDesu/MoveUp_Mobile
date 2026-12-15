@@ -44,5 +44,26 @@ test('adding a catalogue exercise preserves sets and never duplicates the plan',
   const extended = workoutLogReducer(initialWorkoutLog, { type: 'include', exercise });
   assert.equal(extended.exercises.at(-1), exercise);
   assert.equal(workoutLogReducer(extended, { type: 'include', exercise }), extended);
+  const switched = workoutLogReducer(extended, { type: 'select-plan', planId: 'plan-b' });
+  assert.ok(!switched.exercises.some(({ id }) => id === exercise.id));
+  assert.deepEqual(workoutLogReducer(switched, { type: 'select-plan', planId: 'plan-a' }).exercises, extended.exercises);
+});
+
+test('browsing a plan does not start it and an explicitly timed session can finish without sets', () => {
+  const plan = workoutLogReducer(initialWorkoutLog, { type: 'select-plan', planId: 'plan-c' });
+  assert.equal(plan.planId, 'plan-c');
+  assert.equal(plan.startedAt, null);
+  assert.equal(workoutLogReducer(plan, { type: 'select-exercise', exerciseId: 'leg-press' }), plan);
+  const started = workoutLogReducer(plan, { type: 'start', exerciseId: 'leg-press', now: 1000 });
+  const resumed = workoutLogReducer(started, { type: 'select-exercise', exerciseId: 'squat' });
+  assert.equal(resumed.startedAt, 1000);
+  assert.equal(resumed.currentExerciseId, 'squat');
+  assert.equal(workoutLogReducer(resumed, { type: 'select-plan', planId: 'plan-a' }), resumed);
+  const finished = workoutLogReducer(resumed, { type: 'finish', now: 61_000 });
+  assert.equal(finished.startedAt, null);
+  assert.equal(finished.planId, 'plan-c');
+  assert.equal(finished.history[0].title, 'Treino C · Pernas');
+  assert.equal(finished.history[0].durationSeconds, 60);
+  assert.deepEqual(finished.history[0].sets, []);
 });
 

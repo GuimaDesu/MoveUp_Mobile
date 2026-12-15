@@ -58,6 +58,7 @@ function SessionLayout() {
   const [password, setPassword] = useState(defaultDemoPassword);
   const [log, dispatch] = useReducer(workoutLogReducer, initialWorkoutLog);
   const startWorkout = useCallback((exerciseId: string) => dispatch({ type: 'start', exerciseId, now: Date.now() }), []);
+  const selectWorkoutExercise = useCallback((exerciseId: string) => dispatch({ type: 'select-exercise', exerciseId }), []);
 
   useEffect(() => {
     let active = true;
@@ -96,7 +97,8 @@ function SessionLayout() {
         setSignedIn(false);
       },
       ...log,
-      lastRecordedAt: log.sets.at(-1)?.recordedAt ?? null,
+      selectPlan: (planId) => dispatch({ type: 'select-plan', planId }),
+      selectWorkoutExercise,
       finishWorkout: () => dispatch({ type: 'finish', now: Date.now() }),
       saveActivity: (entry) => dispatch({ type: 'manual', entry }),
       includeExercise: ({ id, name, group }) => dispatch({
