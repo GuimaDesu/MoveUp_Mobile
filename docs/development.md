@@ -2,7 +2,7 @@
 
 ## Ambiente
 
-Usa Node.js 22 LTS a partir da versão 22.13, npm e Git. Depois de clonar o repositório, corre `npm ci` na raiz. O ecrã atual pode ser executado sem ficheiro `.env`. O ficheiro `.env.example` indica as futuras variáveis públicas do cliente Firebase.
+Usa Node.js 22 LTS a partir da versão 22.13, npm e Git. Depois de clonar o repositório, corre `npm ci` na raiz. Para entrar, copia `.env.example` para `.env` e preenche apenas o URL base e a Publishable Key de um projeto autorizado. Nunca coloques Secret Key no cliente. As contas são criadas e aprovadas pelo administrador do projeto; o registo público está desativado.
 
 | Comando | Utilização |
 | --- | --- |
@@ -12,7 +12,6 @@ Usa Node.js 22 LTS a partir da versão 22.13, npm e Git. Depois de clonar o repo
 | `npm run start:ngrok` | Usar o túnel ngrok quando o túnel oficial estiver indisponível. |
 | `npm run android` | Abrir num emulador Android configurado pelo Android Studio. |
 | `npm run ios` | Abrir no simulador iOS em macOS com Xcode. |
-| `npm run web` | Pré-visualização de desenvolvimento no navegador. |
 | `npm run typecheck` | Validar TypeScript em modo estrito. |
 | `npm run lint` | Executar ESLint. |
 | `npx expo-doctor` | Diagnosticar a configuração e as dependências. |
@@ -23,6 +22,8 @@ Instala uma versão do Expo Go compatível com o SDK 58 no telemóvel. Corre `np
 
 Para testar uma alteração que dependa de módulos nativos ausentes do Expo Go, usa uma compilação de desenvolvimento.
 
+As migrations e a configuração local ficam em `supabase/`. `npx supabase config validate` confirma o TOML sem contactar o projeto remoto. Para testar o stack completo, instala Docker e consulta o [procedimento Supabase](supabase.md). `npm test` executa também PostgreSQL em memória (PGlite), sem Docker.
+
 ## Compilação Android e iOS prevista
 
 1. Validar com a equipa o projeto e a conta Expo, os identificadores de Android e iOS e a titularidade das assinaturas. Integrar os ícones e demais recursos oficiais após autorização.
@@ -30,4 +31,4 @@ Para testar uma alteração que dependa de módulos nativos ausentes do Expo Go,
 3. Compilar para testes internos com `npx eas-cli@latest build --platform android --profile preview` e `npx eas-cli@latest build --platform ios --profile preview` após configurar os perfis. A instalação em iOS requer o provisionamento adequado.
 4. Validar em dispositivos reais. Após aprovação e configuração das contas das lojas, criar as compilações de produção e tratar a submissão numa entrega própria.
 
-Os projetos `android/` e `ios/` são gerados pelo Expo a partir da configuração e dos plugins. O suporte web permanece disponível para verificações rápidas de desenvolvimento. Os alvos de distribuição são Android e iOS. Consulta o [guia de EAS Build](https://docs.expo.dev/build/setup/).
+Os projetos `android/` e `ios/` são gerados pelo Expo a partir da configuração e dos plugins. A app só suporta Android e iOS; não há alvo Expo Web nem interface para PC. Consulta o [guia de EAS Build](https://docs.expo.dev/build/setup/).

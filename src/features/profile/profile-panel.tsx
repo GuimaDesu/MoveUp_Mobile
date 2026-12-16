@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
-import { useDemoSession } from '@/features/session/demo-session';
+import { useAuth } from '@/features/auth/auth-context';
 
 import { TrainingProfileForm } from './training-profile-form';
 
 const panelTitles = {
-  password: 'Alterar palavra-passe',
   training: 'Editar dados de treino',
-  terms: 'Termos da demonstração',
+  terms: 'Termos de utilização',
   signOut: 'Terminar sessão',
 };
 
@@ -19,7 +18,7 @@ export type ProfilePanelName = keyof typeof panelTitles;
 export function ProfilePanel({ name, onClose, onSave }: { name: ProfilePanelName; onClose: () => void; onSave: (message: string) => void }) {
   const styles = useStyles();
   const { ui } = useAppTheme();
-  const { signOut } = useDemoSession();
+  const { signOut } = useAuth();
   const [signOutError, setSignOutError] = useState('');
 
   async function finishSignOut() {
@@ -42,12 +41,11 @@ export function ProfilePanel({ name, onClose, onSave }: { name: ProfilePanelName
                 <Text style={ui.accentText}>‹  Voltar ao perfil</Text>
               </Pressable>
               <Text accessibilityRole="header" style={styles.title}>{panelTitles[name]}</Text>
-              {name === 'password' ? <PasswordForm onSave={onSave} /> : null}
               {name === 'training' ? <TrainingProfileForm onSaved={() => onSave('Dados de treino atualizados.')} /> : null}
-              {name === 'terms' ? <DemoTerms /> : null}
+              {name === 'terms' ? <Terms /> : null}
               {name === 'signOut' ? (
                 <>
-                  <Text style={styles.body}>Ao terminares a sessão, as séries registadas nesta demonstração são apagadas.</Text>
+                  <Text style={styles.body}>Para voltares a entrar, vais precisar dos dados da tua conta.</Text>
                   {signOutError ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{signOutError}</Text> : null}
                   <PanelButton onPress={() => void finishSignOut()}>Terminar sessão</PanelButton>
                   <Pressable accessibilityRole="button" onPress={onClose} style={ui.secondaryButton}>
@@ -63,66 +61,6 @@ export function ProfilePanel({ name, onClose, onSave }: { name: ProfilePanelName
   );
 }
 
-function PasswordForm({ onSave }: { onSave: (message: string) => void }) {
-  const styles = useStyles();
-  const { ui } = useAppTheme();
-  const { changePassword } = useDemoSession();
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirmation, setConfirmation] = useState('');
-  const [error, setError] = useState('');
-
-  function save() {
-    if (!current) {
-      setError('Introduz a palavra-passe atual.');
-    } else if (next.trim().length < 8) {
-      setError('Escolhe uma nova palavra-passe com pelo menos 8 caracteres.');
-    } else if (next === current) {
-      setError('Escolhe uma palavra-passe diferente da atual.');
-    } else if (next !== confirmation) {
-      setError('As palavras-passe introduzidas não coincidem.');
-    } else if (!changePassword(current, next)) {
-      setError('A palavra-passe atual está incorreta.');
-    } else {
-      onSave('Palavra-passe de demonstração atualizada.');
-    }
-  }
-
-  return (
-    <>
-      <Text style={styles.body}>Usa uma palavra-passe de teste. A alteração dura enquanto a aplicação estiver aberta.</Text>
-      <PasswordField label="Palavra-passe atual" value={current} onChange={setCurrent} />
-      <PasswordField label="Nova palavra-passe" value={next} onChange={setNext} />
-      <PasswordField label="Confirmar nova palavra-passe" value={confirmation} onChange={setConfirmation} onSubmit={save} />
-      {error ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{error}</Text> : null}
-      <PanelButton onPress={save}>Guardar palavra-passe</PanelButton>
-    </>
-  );
-}
-
-function PasswordField({ label, value, onChange, onSubmit }: { label: string; value: string; onChange: (value: string) => void; onSubmit?: () => void }) {
-  const styles = useStyles();
-  const { ui } = useAppTheme();
-
-  return (
-    <View style={ui.group}>
-      <Text style={ui.label}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        autoCapitalize="none"
-        autoComplete="off"
-        autoCorrect={false}
-        maxLength={128}
-        onChangeText={onChange}
-        onSubmitEditing={onSubmit}
-        secureTextEntry
-        style={[ui.input, styles.field]}
-        value={value}
-      />
-    </View>
-  );
-}
-
 function PanelButton({ children, onPress }: { children: string; onPress: () => void }) {
   const { ui } = useAppTheme();
 
@@ -133,16 +71,14 @@ function PanelButton({ children, onPress }: { children: string; onPress: () => v
   );
 }
 
-function DemoTerms() {
+function Terms() {
   const styles = useStyles();
 
   return (
     <>
-      <Text style={styles.body}>O MoveUp Connect é um projeto académico. Esta versão serve para experimentar a aplicação com uma conta fictícia.</Text>
-      <Text accessibilityRole="header" style={styles.subtitle}>Dados de teste</Text>
-      <Text style={styles.body}>Usa dados fictícios. O nome, a foto de perfil, os dados de treino, o tema e as preferências ficam guardados neste dispositivo. A palavra-passe de teste alterada dura até fechares a aplicação.</Text>
+      <Text style={styles.body}>O MoveUp Connect é um projeto académico. A fotografia de perfil fica neste dispositivo.</Text>
       <Text accessibilityRole="header" style={styles.subtitle}>Treinos e inscrições</Text>
-      <Text style={styles.body}>Os planos, registos e avisos pertencem à demonstração. As inscrições feitas na app não reservam uma vaga no ginásio.</Text>
+      <Text style={styles.body}>Os registos e as reservas são guardados na tua conta.</Text>
     </>
   );
 }

@@ -6,15 +6,13 @@ import { classDateTime, getAvailabilityStatus } from '@/features/classes/class-s
 import { ProfileAvatar } from '@/features/profile/profile-avatar';
 import { canUseCompactHomeSection, type HomeSection, type HomeSectionId } from '@/features/profile/profile-preferences';
 import { useAppPreferences } from '@/features/profile/profile-preferences-context';
-import { useDemoSession } from '@/features/session/demo-session';
-import { exerciseCatalog } from '@/features/training/catalog';
-import { getWorkoutPlan } from '@/features/training/workout';
+import { useWorkout } from '@/features/training/workout-context';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { useReducedMotion } from '@/components/motion';
 import { TabScrollView } from '@/components/tab-scroll-view';
 import { BellIcon } from '@/components/bell-icon';
 
-import { demoDashboard, homeSectionLabels } from './dashboard-data';
+import { homeSectionLabels } from './dashboard-data';
 import { DashboardIcon } from './dashboard-icon';
 import { DashboardEditor } from './dashboard-editor';
 import {
@@ -22,9 +20,11 @@ import {
   DashboardSection,
   EvolutionChart,
   PersonalObjectives,
+  useWeeklyProgress,
+  useLoadProgress,
 } from './dashboard-widgets';
-import { getDashboardNotifications } from './dashboard-notifications';
-import { demoConversations } from './tracking-message-data';
+import type { DashboardNotification } from './dashboard-notifications';
+import { useTracking } from './tracking-context';
 import { findDashboardDrop, moveDashboardSection, type DashboardBox, type DashboardDrop, type DashboardTile } from './dashboard-arrangement';
 
 type DashboardDragSession = {
@@ -39,7 +39,7 @@ type DashboardDragSession = {
   dy: number;
 };
 
-export function DashboardScreen({ active, scrollY, openSettings, openClasses, openNotifications, openTraining, openHistory, openObjectives, openEvolution, openTrainerMessage, readNotificationIds }: {
+export function DashboardScreen({ active, scrollY, openSettings, openClasses, openNotifications, openTraining, openHistory, openObjectives, openEvolution, openTrainerMessage, notifications }: {
   openClasses: (date?: string, classId?: string) => void;
   openNotifications: () => void;
   openTraining: () => void;
@@ -47,7 +47,7 @@ export function DashboardScreen({ active, scrollY, openSettings, openClasses, op
   openObjectives: () => void;
   openEvolution: () => void;
   openTrainerMessage: () => void;
-  readNotificationIds: string[];
+  notifications: DashboardNotification[];
   active: boolean;
   scrollY: Animated.Value;
   openSettings: () => void;
@@ -58,8 +58,8 @@ export function DashboardScreen({ active, scrollY, openSettings, openClasses, op
   const { colors, ui } = useAppTheme();
   const reducedMotion = useReducedMotion();
   const { preferences, profilePhoto, saveHomeSections } = useAppPreferences();
-  const { notices, classes, enrolledClassIds } = useClassSchedule();
-  const { sets, exercises, history, startedAt, planId, currentExerciseId } = useDemoSession();
+  const { classes, enrolledClassIds } = useClassSchedule();
+  const { sets, exercises, history, startedAt, plan: workoutPlan, exerciseCatalog, currentExerciseId } = useWorkout();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -77,9 +77,7 @@ export function DashboardScreen({ active, scrollY, openSettings, openClasses, op
   const viewportFrame = useRef<{ top: number; height: number } | null>(null);
   const scrollFrame = useRef<number | null>(null);
   const [dragOffset] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
-  const notifications = getDashboardNotifications(preferences.notifications, notices).map((notification) => (
-    readNotificationIds.includes(notification.id) ? { ...notification, unread: false } : notification
-  ));
+  const trainer = useTracking().conversations.find((item) => item.trainer);
   const noticeCount = notifications.filter((item) => item.unread).length;
   const currentSections = editing ? sections : preferences.homeSections;
   const visibleSections = currentSections.filter(({ visible }) => visible);
@@ -89,7 +87,6 @@ export function DashboardScreen({ active, scrollY, openSettings, openClasses, op
     .sort((a, b) => classDateTime(a, a.startTime).getTime() - classDateTime(b, b.startTime).getTime());
   const booking = upcoming.find((item) => enrolledClassIds.includes(item.id));
   const suggested = upcoming.find((item) => ['available', 'last-spots'].includes(getAvailabilityStatus(item, enrolledClassIds.includes(item.id))));
-  const workoutPlan = getWorkoutPlan(planId);
   const completedExercises = exercises.filter((exercise) => sets.filter((set) => set.exerciseId === exercise.id).length >= exercise.target).length;
   const currentExercise = exercises.find((exercise) => exercise.id === currentExerciseId);
   const latestActivity = history[0];
@@ -258,12 +255,12 @@ export function DashboardScreen({ active, scrollY, openSettings, openClasses, op
     updateSections(moveDashboardSection(sectionsRef.current, id, { visible: true, index: visibleCount }), true);
   }, [updateSections]);
   const homeBlocks: Record<HomeSectionId, ReactNode> = {
-    entryCode: <EntryCode key={active ? 'home' : 'away'} code={demoDashboard.entryCode} />,
+    entryCode: <EntryCode key={active ? 'home' : 'away'} code="" />,
     trainingPlan: <Pressable accessibilityRole="button" onPress={openTraining} style={ui.group}>
       <DashboardSection sectionId="trainingPlan" title={homeSectionLabels.trainingPlan} trailing={startedAt ? 'Em curso' : 'Plano atual'} />
       <View style={styles.widgetCard}>
-        <Text style={styles.widgetTitle}>{workoutPlan.title}</Text>
-        <Text style={styles.widgetDetail}>{startedAt ? `${currentExercise?.name ?? 'Treino em curso'} · ${sets.length} séries registadas` : `${exercises.length} exercícios no plano`}</Text>
+        <Text style={styles.widgetTitle}>{workoutPlan?.title ?? 'Ainda sem plano atribuído'}</Text>
+        <Text style={styles.widgetDetail}>{startedAt ? `${currentExercise?.name ?? 'Treino em curso'} · ${sets.length === 1 ? '1 série registada' : sets.length + ' séries registadas'}` : `${exercises.length} exercícios no plano`}</Text>
         {startedAt && <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: exercises.length, now: completedExercises }} style={styles.widgetProgressTrack}>
           <View style={[styles.widgetProgressFill, { width: `${exercises.length ? (completedExercises / exercises.length) * 100 : 0}%` }]} />
         </View>}
@@ -280,7 +277,7 @@ export function DashboardScreen({ active, scrollY, openSettings, openClasses, op
       <DashboardSection sectionId="recentActivity" title={homeSectionLabels.recentActivity} trailing="Histórico" />
       <View style={styles.widgetCard}>
         <Text style={styles.widgetTitle}>{latestActivity?.title ?? 'Ainda sem atividades'}</Text>
-        <Text style={styles.widgetDetail}>{latestActivity ? `${new Date(latestActivity.finishedAt).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })} · ${Math.floor(latestActivity.durationSeconds / 60)} min · ${latestActivity.sets.length} séries` : 'Os treinos registados aparecem aqui.'}</Text>
+        <Text style={styles.widgetDetail}>{latestActivity ? `${new Date(latestActivity.finishedAt).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })} · ${Math.floor(latestActivity.durationSeconds / 60)} min · ${latestActivity.sets.length === 1 ? '1 série' : latestActivity.sets.length + ' séries'}` : 'Os treinos registados aparecem aqui.'}</Text>
       </View>
     </Pressable>,
     personalRecord: <Pressable accessibilityRole="button" accessibilityLabel={bestRecordName ? `Ver recorde pessoal de ${bestRecordName}` : 'Ver histórico de recordes'} onPress={() => openHistory(bestRecord ? { exerciseId: bestRecord.exerciseId } : undefined)} style={({ pressed }) => [ui.group, pressed && styles.pressed]}>
@@ -293,13 +290,13 @@ export function DashboardScreen({ active, scrollY, openSettings, openClasses, op
     trainerMessage: <Pressable accessibilityRole="button" accessibilityLabel="Abrir conversa com o treinador" onPress={openTrainerMessage} style={({ pressed }) => [ui.group, pressed && styles.pressed]}>
       <DashboardSection sectionId="trainerMessage" title={homeSectionLabels.trainerMessage} trailing="Mensagens" />
       <View style={styles.widgetCard}>
-        <Text style={styles.widgetTitle}>{demoConversations.trainer.name}</Text>
-        <Text numberOfLines={2} style={styles.widgetDetail}>{demoConversations.trainer.message}</Text>
+        <Text style={styles.widgetTitle}>{trainer?.name ?? 'Treinador'}</Text>
+        <Text numberOfLines={2} style={styles.widgetDetail}>{trainer?.message ?? 'Ainda sem mensagens.'}</Text>
       </View>
     </Pressable>,
     agenda: <View style={ui.group}>
       <Pressable accessibilityRole="button" accessibilityLabel="Abrir a aula mais próxima na agenda" onPress={() => openClasses(booking?.date ?? suggested?.date, booking?.id ?? suggested?.id)} style={({ pressed }) => pressed && styles.pressed}>
-        <DashboardSection sectionId="agenda" title={homeSectionLabels.agenda} trailing="Demonstração" />
+        <DashboardSection sectionId="agenda" title={homeSectionLabels.agenda} trailing="Aulas e avisos" />
       </Pressable>
       {notifications[0] && <Pressable accessibilityRole="button" onPress={openNotifications} style={ui.secondaryButton}>
         <Text style={ui.label}>AVISO</Text><Text style={ui.buttonText}>{notifications[0].title}</Text>
@@ -314,28 +311,20 @@ export function DashboardScreen({ active, scrollY, openSettings, openClasses, op
     </View>,
     objectives: (
       <Pressable accessibilityRole="button" accessibilityLabel="Ver os teus objetivos e o progresso detalhado" onPress={openObjectives} style={({ pressed }) => pressed && styles.pressed}>
-        <DashboardSection sectionId="objectives" title={homeSectionLabels.objectives} trailing="2 em curso" />
+        <DashboardSection sectionId="objectives" title={homeSectionLabels.objectives} trailing="Esta semana" />
         <PersonalObjectives />
       </Pressable>
     ),
     evolution: (
       <Pressable accessibilityRole="button" accessibilityLabel="Ver evolução pessoal detalhada" onPress={openEvolution} style={({ pressed }) => pressed && styles.pressed}>
-        <DashboardSection sectionId="evolution" title={homeSectionLabels.evolution} trailing="Últimas semanas" />
-        <EvolutionChart
-          values={demoDashboard.evolution.values}
-          labels={demoDashboard.evolution.periodLabels}
-          unit={demoDashboard.evolution.unit}
-          exercise={demoDashboard.evolution.exercise}
-          change={demoDashboard.evolution.changeLabel}
-          record={demoDashboard.evolution.personalRecord}
-          goal={demoDashboard.evolution.goal}
-        />
+        <DashboardSection sectionId="evolution" title={homeSectionLabels.evolution} trailing="Últimos treinos" />
+        <EvolutionChart />
       </Pressable>
     ),
   };
 
   const compactHomeBlocks: Partial<Record<HomeSectionId, ReactNode>> = {
-    entryCode: <EntryCode key={active ? 'compact-home' : 'compact-away'} code={demoDashboard.entryCode} compact />,
+    entryCode: <EntryCode key={active ? 'compact-home' : 'compact-away'} code="" compact />,
     objectives: <CompactObjectives onPress={openObjectives} />,
     evolution: <CompactEvolution onPress={openEvolution} />,
   };
@@ -477,19 +466,20 @@ function EntryCode({ code, compact = false }: { code: string; compact?: boolean 
           <DashboardIcon name="entryCode" color={colors.accentStrong} size={compact ? 14 : 19} />
           <Text numberOfLines={1} style={[styles.entryLabel, compact && styles.entryLabelCompact]}>{compact ? 'Código' : homeSectionLabels.entryCode}</Text>
         </View>
-        {!compact && <Text style={styles.entryNote}>Demonstração</Text>}
+        {!compact && <Text style={styles.entryNote}>{code ? 'Exemplo' : 'Por atribuir'}</Text>}
       </View>
       <View style={[styles.entryControls, compact && styles.entryControlsCompact]}>
         <Text
           accessibilityLiveRegion="polite"
-          accessibilityLabel={visible ? code.split('').join(' ') : 'Código oculto'}
+          accessibilityLabel={!code ? 'Sem código de entrada atribuído' : visible ? code.split('').join(' ') : 'Código oculto'}
           style={[styles.entryCode, compact && styles.entryCodeCompact, visible && styles.entryCodeVisible]}
         >
-          {visible ? code : '••••'}
+          {!code ? '—' : visible ? code : '••••'}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={visible ? 'Ocultar código de entrada' : 'Mostrar código de entrada'}
+          disabled={!code}
+          accessibilityLabel={!code ? 'Sem código de entrada atribuído' : visible ? 'Ocultar código de entrada' : 'Mostrar código de entrada'}
           onPress={() => setVisible((current) => !current)}
           hitSlop={compact ? 4 : undefined}
           style={({ pressed }) => [styles.eyeButton, compact && styles.eyeButtonCompact, visible && styles.eyeButtonActive, pressed && styles.pressed]}
@@ -575,12 +565,13 @@ function SectionEditControls({ section, index, count, disabled, dragging, canRes
 }
 
 function CompactObjectives({ onPress }: { onPress: () => void }) {
+  const week = useWeeklyProgress();
   const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Ver os teus objetivos e o progresso detalhado" onPress={onPress} style={({ pressed }) => [styles.compactCard, pressed && styles.pressed]}>
       <DashboardSection sectionId="objectives" title={homeSectionLabels.objectives} compact />
-      <CompactProgress label="Treino" value="3/4" progress={0.75} />
-      <CompactProgress label="Bem-estar" value="5/7" progress={5 / 7} />
+      <CompactProgress label="Treino" value={week.value} progress={week.progress} />
+      <CompactProgress label="Dias ativos" value={week.days + '/7'} progress={week.days / 7} />
     </Pressable>
   );
 }
@@ -601,14 +592,15 @@ function CompactProgress({ label, value, progress }: { label: string; value: str
 }
 
 function CompactEvolution({ onPress }: { onPress: () => void }) {
+  const evolution = useLoadProgress();
   const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Ver evolução pessoal detalhada" onPress={onPress} style={({ pressed }) => [styles.compactCard, pressed && styles.pressed]}>
       <DashboardSection sectionId="evolution" title={homeSectionLabels.evolution} compact />
-      <Text numberOfLines={1} style={styles.compactMeta}>{demoDashboard.evolution.exercise}</Text>
+      <Text numberOfLines={1} style={styles.compactMeta}>{evolution.exercise}</Text>
       <View style={styles.compactEvolutionValues}>
-        <Text style={styles.compactRecord}>{demoDashboard.evolution.personalRecord}</Text>
-        <Text style={styles.compactChange}>{demoDashboard.evolution.changeLabel}</Text>
+        <Text style={styles.compactRecord}>{evolution.record}</Text>
+        <Text style={styles.compactChange}>{evolution.change}</Text>
       </View>
       <Text style={styles.compactMeta}>Recorde pessoal</Text>
     </Pressable>

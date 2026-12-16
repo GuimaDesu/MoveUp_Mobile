@@ -8,15 +8,10 @@
     "orientation": "portrait",
     "platforms": [
       "android",
-      "ios",
-      "web"
+      "ios"
     ],
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#101011",
-    "web": {
-      "output": "static",
-      "lang": "pt-PT"
-    },
     "plugins": [
       "expo-router",
       [
@@ -54,7 +49,8 @@
         }
       ],
       "expo-sqlite",
-      "expo-video"
+      "expo-video",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

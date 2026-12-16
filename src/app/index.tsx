@@ -2,36 +2,48 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { defaultDemoPassword, demoEmail, useDemoSession } from '@/features/session/demo-session';
+import { useAuth } from '@/features/auth/auth-context';
+import { supabaseConfig, supabaseConfigurationMessage } from '@/services/supabase/config';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
 export default function HomeScreen() {
   const styles = useStyles();
   const { colors, ui } = useAppTheme();
-  const { signIn, signInWithPassword, hasChangedPassword } = useDemoSession();
+  const auth = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  async function enterDemo() {
-    setPassword('');
-    setShowPassword(false);
+  async function submit() {
+    if (busy) return;
+    setBusy(true);
     setError('');
     try {
-      await signIn();
-    } catch {
-      setError('Não foi possível guardar a sessão neste dispositivo. Tenta novamente.');
+      await auth.signIn(email, password);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível entrar. Tenta novamente.');
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function submit() {
+  async function recoverPassword() {
+    if (busy || !email.trim()) {
+      setError('Introduz o email da tua conta para pedir a recuperação.');
+      return;
+    }
+    setBusy(true);
+    setError('');
     try {
-      if (!await signInWithPassword(email, password)) {
-        setError('Confirma os dados da conta de teste ou abre a demonstração diretamente.');
-      }
-    } catch {
-      setError('Não foi possível guardar a sessão neste dispositivo. Tenta novamente.');
+      await auth.requestPasswordReset(email);
+      setNotice('Se existir uma conta para este email, receberás uma ligação para definir uma nova palavra-passe.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível pedir a recuperação.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -50,17 +62,17 @@ export default function HomeScreen() {
               <Text accessibilityRole="header" style={styles.headline}>
                 O TEU TREINO,{'\n'}<Text style={ui.accentText}>NA PALMA DA MÃO.</Text>
               </Text>
-              <Text style={ui.muted}>Experimenta o registo de treino com uma conta fictícia.</Text>
+              <Text style={ui.muted}>Entra com a tua conta MoveUp Connect.</Text>
             </View>
 
             <View style={ui.group}>
-              <Text style={ui.label}>EMAIL DE TESTE</Text>
+              <Text style={ui.label}>EMAIL</Text>
               <TextInput
-                accessibilityLabel="Email de teste"
+                accessibilityLabel="Email"
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
-                placeholder={demoEmail}
+                placeholder="nome@exemplo.pt"
                 placeholderTextColor={colors.muted}
                 style={ui.input}
                 value={email}
@@ -69,10 +81,10 @@ export default function HomeScreen() {
             </View>
 
             <View style={ui.group}>
-              <Text style={ui.label}>PALAVRA-PASSE DE TESTE</Text>
+              <Text style={ui.label}>PALAVRA-PASSE</Text>
               <View style={styles.passwordRow}>
                 <TextInput
-                  accessibilityLabel="Palavra-passe de teste"
+                  accessibilityLabel="Palavra-passe"
                   autoCapitalize="none"
                   autoCorrect={false}
                   secureTextEntry={!showPassword}
@@ -96,22 +108,14 @@ export default function HomeScreen() {
             </View>
 
             {error ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{error}</Text> : null}
-            <Pressable accessibilityRole="button" onPress={() => void submit()} style={ui.primaryButton}>
-              <Text style={[ui.buttonText, ui.onAction]}>ENTRAR</Text>
+            {auth.error ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{auth.error}</Text> : null}
+            {notice ? <Text accessibilityLiveRegion="polite" style={ui.muted}>{notice}</Text> : null}
+            {!supabaseConfig ? <Text style={ui.muted}>{supabaseConfigurationMessage}</Text> : null}
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !supabaseConfig }} disabled={busy || !supabaseConfig} onPress={() => void submit()} style={ui.primaryButton}>
+              <Text style={[ui.buttonText, ui.onAction]}>{busy ? 'A verificar…' : 'ENTRAR'}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => void enterDemo()} style={ui.secondaryButton}>
-              <Text style={ui.buttonText}>Experimentar demonstração</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setEmail(demoEmail);
-                setPassword(hasChangedPassword ? '' : defaultDemoPassword);
-                setError('');
-              }}
-              style={styles.fill}
-            >
-              <Text style={ui.muted}>{hasChangedPassword ? 'Preencher email de teste' : 'Preencher com dados de teste'}</Text>
+            <Pressable accessibilityRole="button" disabled={busy || !supabaseConfig} onPress={() => void recoverPassword()} style={styles.fill}>
+              <Text style={ui.muted}>Esqueci-me da palavra-passe</Text>
             </Pressable>
           </View>
         </ScrollView>

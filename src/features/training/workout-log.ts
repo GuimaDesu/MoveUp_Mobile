@@ -1,6 +1,6 @@
-import { appendTrainingSet, getWorkoutPlan, workout, workoutPlans, type PlannedExercise, type RecordedTrainingSet, type WorkoutEntry } from './workout.ts';
+import { appendTrainingSet, workout, workoutPlans, type PlannedExercise, type RecordedTrainingSet, type WorkoutEntry } from './workout.ts';
 
-type WorkoutLog = {
+export type WorkoutLog = {
   planId: string;
   startedAt: number | null;
   currentExerciseId: string | null;
@@ -20,7 +20,23 @@ export const initialWorkoutLog: WorkoutLog = {
   history: [],
 };
 
-type LogAction =
+// A plan can prescribe the same exercise at two different positions.
+export function identifyPlanExercises(exercises: PlannedExercise[]): PlannedExercise[] {
+  const seen = new Set<string>();
+  return exercises.map((exercise, index) => {
+    const id = exercise.catalogId ?? exercise.id;
+    if (seen.has(id)) return { ...exercise, catalogId: id, id: id + ':' + index };
+    seen.add(id);
+    return exercise;
+  });
+}
+
+export function createWorkoutLog(plans: typeof workoutPlans): WorkoutLog {
+  return { ...initialWorkoutLog, planId: plans[0]?.id ?? '', exercises: plans[0]?.exercises ?? [],
+    sets: [], history: [], planAdditions: {} };
+}
+
+export type LogAction =
   | { type: 'select-plan'; planId: string }
   | { type: 'start'; exerciseId: string; now: number }
   | { type: 'select-exercise'; exerciseId: string }
@@ -30,11 +46,11 @@ type LogAction =
   | { type: 'manual'; entry: WorkoutEntry }
   | { type: 'reset' };
 
-export function workoutLogReducer(state: WorkoutLog, action: LogAction): WorkoutLog {
+export function workoutLogReducer(state: WorkoutLog, action: LogAction, plans = workoutPlans): WorkoutLog {
   switch (action.type) {
     case 'select-plan': {
       if (state.startedAt !== null || action.planId === state.planId) return state;
-      const plan = workoutPlans.find(({ id }) => id === action.planId);
+      const plan = plans.find(({ id }) => id === action.planId);
       if (!plan) return state;
       return {
         ...state,
@@ -70,9 +86,12 @@ export function workoutLogReducer(state: WorkoutLog, action: LogAction): Workout
     case 'finish': {
       if (state.startedAt === null) return state;
       const entry: WorkoutEntry = {
-        id: 'plan-' + state.startedAt, source: 'plan', title: getWorkoutPlan(state.planId).title,
+        id: 'plan-' + state.startedAt, source: 'plan', title: plans.find((item) => item.id === state.planId)?.title ?? 'Treino',
         durationSeconds: Math.max(0, Math.round((action.now - state.startedAt) / 1000)),
-        finishedAt: action.now, notes: '', sets: state.sets,
+        finishedAt: action.now, notes: '', sets: state.sets.map((set) => {
+          const catalogId = state.exercises.find((exercise) => exercise.id === set.exerciseId)?.catalogId;
+          return catalogId ? { ...set, exerciseId: catalogId } : set;
+        }),
       };
       return { ...state, startedAt: null, currentExerciseId: null, sets: [], history: [entry, ...state.history] };
     }
@@ -80,7 +99,7 @@ export function workoutLogReducer(state: WorkoutLog, action: LogAction): Workout
       if (!action.entry.sets.length || state.history.some(({ id }) => id === action.entry.id)) return state;
       return { ...state, history: [action.entry, ...state.history] };
     case 'reset':
-      return initialWorkoutLog;
+      return plans === workoutPlans ? initialWorkoutLog : createWorkoutLog(plans);
   }
 }
 

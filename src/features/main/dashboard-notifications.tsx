@@ -5,13 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { useReducedMotion } from '@/components/motion';
 import { localDateKey, type ClassAvailabilityNotice } from '@/features/classes/class-schedule';
-import type { AppPreferences, NotificationCategory } from '@/features/profile/profile-preferences';
+import type { AppPreferences } from '@/features/profile/profile-preferences';
 
-import { demoConversations, type DemoConversation } from './tracking-message-data';
+import type { Conversation, Announcement } from './tracking-message-data';
 import type { TrackingSection } from './tracking-sections';
 
 export type NotificationTarget =
-  | { tab: 'acompanhamento'; section: TrackingSection; conversationId?: DemoConversation['id'] }
+  | { tab: 'acompanhamento'; section: TrackingSection; conversationId?: string }
   | { tab: 'aulas'; date?: string; classId?: string }
   | { tab: 'definicoes' };
 
@@ -28,28 +28,19 @@ export type DashboardNotification = {
   dismissible?: true;
 };
 
-type DemoNotificationDefinition = Omit<DashboardNotification, 'createdAt' | 'group' | 'date' | 'kind'> & {
-  category: NotificationCategory;
-  ageDays: number;
-  time: string;
-};
-
-const demoNotifications: DemoNotificationDefinition[] = [
-  { id: 'gym-hours', category: 'gym', ageDays: 0, time: '09:14', title: 'Horário especial no sábado', body: 'O ginásio encerra às 18:00. Planeia o teu treino com antecedência.', unread: true, target: { tab: 'definicoes' } },
-  { id: 'mobility-workshop', category: 'classes', ageDays: 1, time: '16:20', title: 'Workshop de mobilidade', body: 'Consulta os horários e as inscrições no separador Aulas.', unread: false, target: { tab: 'aulas' } },
-];
-
 export function getDashboardNotifications(
   preferences: AppPreferences['notifications'],
   notices: readonly ClassAvailabilityNotice[],
+  conversations: Conversation[],
+  announcements: Announcement[],
 ): DashboardNotification[] {
   const now = new Date();
-  const notifications = demoNotifications.filter((item) => preferences[item.category]).map(({ ageDays, time, ...item }) => {
-    const [hour, minute] = time.split(':').map(Number);
-    const createdAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ageDays, hour, minute).getTime();
-    return { ...item, kind: 'notice' as const, createdAt, group: notificationGroup(createdAt, now), date: time };
-  });
-  const classNotifications = notices.map((notice): DashboardNotification => {
+  const notifications = preferences.gym ? announcements.map((item): DashboardNotification => ({
+    ...item, kind: 'notice', group: notificationGroup(item.createdAt, now),
+    date: new Date(item.createdAt).toTimeString().slice(0, 5), unread: true,
+    target: { tab: 'acompanhamento', section: 'Mensagens' },
+  })) : [];
+  const classNotifications = (preferences.classes ? notices : []).map((notice): DashboardNotification => {
     const date = new Date(notice.createdAt);
     return {
       id: notice.id,
@@ -64,17 +55,16 @@ export function getDashboardNotifications(
       target: { tab: 'aulas', date: localDateKey(date), classId: notice.classId },
     };
   });
-  const messageNotifications = preferences.coaching ? Object.values(demoConversations).map((conversation) => {
-    const [hour, minute] = conversation.notificationTime.split(':').map(Number);
-    const createdAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - conversation.ageDays, hour, minute).getTime();
+  const messageNotifications = preferences.coaching ? conversations.filter((chat) => chat.timestamp && !chat.messages.at(-1)?.mine).map((conversation) => {
+    const createdAt = conversation.timestamp;
     return {
-      id: `message-${conversation.id}`,
+      id: `message-${conversation.id}-${createdAt}`,
       kind: 'message' as const,
       createdAt,
       group: notificationGroup(createdAt, now),
       title: conversation.name,
       body: conversation.message,
-      date: conversation.notificationTime,
+      date: conversation.time,
       unread: conversation.unread,
       target: { tab: 'acompanhamento' as const, section: 'Mensagens' as const, conversationId: conversation.id },
     };

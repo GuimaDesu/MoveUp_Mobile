@@ -2,17 +2,21 @@
 
 ## Ambiente de desenvolvimento
 
-Usa dados fictícios e projetos Firebase de teste autorizados. Qualquer ligação à base de dados real do ginásio exige autorização prévia. Mantém ficheiros de assinatura, tokens, chaves privadas e contas de serviço fora do Git, dos logs e do código distribuído. As variáveis `EXPO_PUBLIC_*` entram no bundle e servem apenas para a configuração pública do cliente. Em caso de exposição de um segredo, revoga-o ou roda-o e comunica o incidente pelo canal privado.
+Usa dados fictícios e projetos Supabase de teste autorizados. Qualquer ligação à base de dados real do ginásio exige autorização prévia. Mantém ficheiros de assinatura, tokens, chaves privadas e contas de serviço fora do Git, dos logs e do código distribuído. As variáveis `EXPO_PUBLIC_*` entram no bundle e servem apenas para a configuração pública do cliente. Em caso de exposição de um segredo, revoga-o ou roda-o e comunica o incidente pelo canal privado.
 
 ## Acesso e armazenamento previstos
 
-- Usar Firebase Authentication para autenticação e recuperação de palavra-passe. Aplicar as permissões também no Firestore e Firebase Storage.
+- Usar Supabase Auth para autenticação e recuperação de palavra-passe. Aplicar RLS e privilégios explícitos no PostgreSQL e políticas em Supabase Storage.
 - Negar acessos por omissão. Autorizar leituras e escritas conforme a identidade autenticada, a propriedade do recurso e as atribuições do ginásio. Validar campos, intervalos e alterações a campos protegidos.
-- Testar regras no Firebase Emulator Suite, incluindo pedidos anónimos, acessos cruzados entre clientes, alterações de propriedade e caminhos de media.
-- Separar ambientes e limitar os privilégios de administração. Qualquer operação que use credenciais do Admin SDK corre num serviço de confiança.
+- Testar RLS e privilégios no Supabase local com utilizadores fictícios, incluindo pedidos anónimos, acessos cruzados, alterações de propriedade, funções privilegiadas e caminhos de media.
+- Separar ambientes e limitar os privilégios de administração. Qualquer operação que use Secret Key ou service_role corre num serviço de confiança.
 - Isolar a cache SQLite e as operações pendentes por conta, definir a limpeza ao terminar sessão e considerar a proteção local necessária para os dados que persistem. Evitar dados pessoais em notificações, telemetria e relatórios de erro.
 
-Consulta a [documentação das regras Firebase](https://firebase.google.com/docs/rules/basics).
+Consulta o [desenho de segurança Supabase](supabase.md) e a [documentação RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).
+
+## Estado da integração
+
+As sete migrations foram aplicadas ao projeto remoto em 16/12/2026. A última limita o catálogo e as aulas identificados como `TESTE` às contas registadas para testes. Os testes PGlite exercitam regras PostgreSQL com contas fictícias; um login real confirmou a leitura do perfil e da função do próprio utilizador. Storage HTTP, Realtime e uploads ainda não foram testados no stack completo. As políticas de Storage deixam a escrita bloqueada até existir validação dos bytes dos ficheiros num backend de confiança. A cache SQLite para contas reais ainda não foi ligada, pelo que dados de saúde não são guardados nela nesta fase.
 
 ## RGPD
 

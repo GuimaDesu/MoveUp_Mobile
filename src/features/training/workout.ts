@@ -1,11 +1,13 @@
 export type PlannedExercise = {
   id: string;
+  catalogId?: string;
   name: string;
   muscle: string;
   target: number;
   reps: number;
   load: number;
   addedByMember?: boolean;
+  restSeconds?: number | null;
 };
 
 export type WorkoutPlan = {

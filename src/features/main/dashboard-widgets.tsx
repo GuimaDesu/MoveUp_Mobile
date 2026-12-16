@@ -1,3 +1,6 @@
+import { useAppPreferences } from '@/features/profile/profile-preferences-context';
+import { useWorkout } from '@/features/training/workout-context';
+import { loadProgress, weeklyProgress } from './dashboard-data';
 import type { ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
@@ -37,23 +40,35 @@ export function NoticeCard({ notice }: { notice: { priority: 'high' | 'normal'; 
   );
 }
 
+export function useWeeklyProgress() {
+  const { trainingProfile } = useAppPreferences();
+  const { history } = useWorkout();
+  return weeklyProgress(history, trainingProfile);
+}
+
+export function useLoadProgress() {
+  const { history, exerciseCatalog } = useWorkout();
+  return loadProgress(history, exerciseCatalog);
+}
+
 export function PersonalObjectives() {
+  const week = useWeeklyProgress();
   const styles = useStyles();
   return (
     <View style={styles.objectives}>
       <ObjectiveCard
         label="OBJETIVO DE TREINO"
-        value="3/4"
-        title="Treinar quatro vezes esta semana"
-        progress={0.75}
-        detail="Falta 1 treino para completar o objetivo."
+        value={week.value}
+        title={week.goals || (week.target ? 'Cumprir o plano semanal' : 'Define a tua semana')}
+        progress={week.progress}
+        detail={week.target ? 'Dias de treino concluídos esta semana.' : 'Escolhe os dias de treino no Perfil.'}
       />
       <ObjectiveCard
-        label="OBJETIVO DE BEM-ESTAR"
-        value="5/7"
+        label="DIAS ATIVOS"
+        value={week.days + '/7'}
         title="Manter a consistência"
-        progress={5 / 7}
-        detail="5 dias ativos esta semana."
+        progress={week.days / 7}
+        detail={week.total === 1 ? '1 treino esta semana.' : week.total + ' treinos esta semana.'}
       />
     </View>
   );
@@ -78,31 +93,36 @@ function ObjectiveCard({ label, value, title, progress, detail }: {
   );
 }
 
-export function EvolutionChart({ values, labels, unit, exercise, change, record, goal }: {
-  values: readonly number[]; labels: readonly string[]; unit: string; exercise: string; change: string; record: string; goal: number;
-}) {
+export function EvolutionChart() {
   const styles = useStyles();
   const { ui } = useAppTheme();
-  const max = Math.max(goal, ...values, 1);
+  const { values, labels, exercise, change, record } = useLoadProgress();
+  const max = Math.max(...values, 1);
   return (
     <View style={styles.chartCard}>
       <View style={styles.chartHeading}>
         <View style={ui.flex}>
           <Text style={styles.noticeTitle}>{exercise}</Text>
-          <Text style={styles.small}>Carga registada ({unit})</Text>
+          <Text style={styles.small}>{values.length ? 'Carga registada (kg)' : 'Regista a primeira série para começares o gráfico.'}</Text>
         </View>
         <Text style={styles.change}>{change}</Text>
       </View>
       <View style={styles.chart}>
+        {values.length === 0 && Array.from({ length: 5 }, (_, index) => (
+          <View key={index} aria-hidden style={styles.chartColumn}>
+            <View style={styles.barTrack} />
+            <Text style={styles.small}>—</Text>
+          </View>
+        ))}
         {values.map((value, index) => (
-          <View key={`${labels[index]}-${value}`} style={styles.chartColumn}>
+          <View key={index} style={styles.chartColumn}>
             <Text style={styles.chartValue}>{value}</Text>
             <View style={styles.barTrack}><Animated.View style={[styles.bar, { height: `${Math.max((value / max) * 100, 8)}%` }]} /></View>
             <Text style={styles.small}>{labels[index]}</Text>
           </View>
         ))}
       </View>
-      <Text style={styles.small}>Recorde pessoal: {record} · Objetivo: {goal} {unit}</Text>
+      <Text style={styles.small}>Recorde pessoal · {record}</Text>
     </View>
   );
 }

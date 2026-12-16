@@ -1,8 +1,9 @@
+import { useWorkout } from '@/features/training/workout-context';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Reveal } from '@/components/motion';
-import { muscleGroups, searchExercises } from '@/features/training/catalog';
+import { searchExercises } from '@/features/training/catalog';
 import { ExerciseInstructions } from '@/features/training/exercise-instructions';
 import { ExerciseMedia } from '@/features/training/exercise-media';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
@@ -13,9 +14,11 @@ export function ExerciseCatalogScreen({ openScanner, openPlan }: { openScanner: 
   const styles = useStyles();
   const { colors, ui } = useAppTheme();
   const [query, setQuery] = useState('');
-  const [group, setGroup] = useState<(typeof muscleGroups)[number]>('Todos');
+  const { exerciseCatalog } = useWorkout();
+  const muscleGroups = ['Todos', ...new Set(exerciseCatalog.map((item) => item.group))];
+  const [group, setGroup] = useState('Todos');
   const [expanded, setExpanded] = useState<string>();
-  const exercises = searchExercises(query, group);
+  const exercises = searchExercises(query, group, exerciseCatalog);
 
   return (
     <View style={ui.screen}>

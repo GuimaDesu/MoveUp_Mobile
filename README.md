@@ -9,7 +9,13 @@ O responsável do ginásio identificou que os clientes passam demasiado tempo ao
 
 ## Estado atual
 
-A versão de desenvolvimento **0.1.0** inclui uma demonstração de entrada, painel, registo de séries, catálogo de exercícios e identificação de equipamento por QR. A sessão e os registos de demonstração ficam em memória. A ligação ao Firebase e as compilações de distribuição estão previstas para fases posteriores. O projeto usa React Native, Expo SDK 58, TypeScript em modo estrito, Expo Router e Hermes no ambiente nativo.
+A versão de desenvolvimento **0.1.0** usa autenticação Supabase e carrega os dados da conta: planos atribuídos, registo de séries, aulas, conversas, catálogo, leitura QR de equipamento e histórico de atividades. O login usa apenas contas Supabase. As sete migrations foram aplicadas ao projeto Supabase existente em 16/12/2026. A criação e aprovação de contas são operações administrativas; o registo público está desativado. A sincronização offline ainda não está disponível para contas reais. O projeto usa React Native, Expo SDK 58, TypeScript estrito, Expo Router e Hermes, apenas para Android e iOS.
+
+### Dados fictícios para testar a conta
+
+O ficheiro `supabase/seed-test-member.sql` prepara planos, exercícios, equipamento, aulas futuras, uma reserva, histórico de treinos e entradas, uma nota e um comunicado para uma conta de teste ativa. Todas as amostras estão identificadas com `TESTE`. O seed mantém o estado do tutorial de primeiro acesso.
+
+Executa-o no SQL Editor de um projeto de teste autorizado, definindo `moveup.test_member_id` para o UUID da conta ativa com papel `member`. A migration `202612160007_test_data_scope.sql` regista essa conta como teste e limita as linhas `TESTE` do catálogo, equipamento e aulas a esse utilizador. Os planos, treinos e restantes registos pessoais também ficam associados apenas a essa conta. Não uses o seed em produção com sócios reais.
 
 ## Instalação e execução
 
@@ -35,7 +41,7 @@ As compilações independentes de Android e iOS serão feitas com EAS Build apó
 - `docs/` descreve a [arquitetura](docs/architecture.md), o [desenvolvimento](docs/development.md), os [testes](docs/testing.md), a [segurança](docs/security.md) e o [roadmap](docs/roadmap.md).
 - `.github/` contém a validação automática e os modelos de colaboração.
 
-A primeira entrega com contas reais prevê autenticação, recuperação de palavra-passe e planos de treino atribuídos. O roadmap inclui histórico e evolução, consulta e registo offline com SQLite, sincronização automática, informação sobre serviços do ginásio e notificações com Expo Notifications. A integração remota prevê Firebase Authentication, Cloud Firestore e Firebase Storage.
+A infraestrutura móvel prevista usa Supabase Auth, PostgreSQL/Data API com RLS e Supabase Storage. O roadmap inclui planos atribuídos, histórico, consulta e registo offline com SQLite, sincronização, serviços do ginásio e notificações. O website institucional mantém Firebase Hosting. Consulta o [desenho Supabase](docs/supabase.md) para o estado implementado e pendente.
 
 ## Segurança e contribuição
 

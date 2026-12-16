@@ -1,3 +1,4 @@
+import { useWorkout } from '@/features/training/workout-context';
 import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Animated, Pressable, Text } from 'react-native';
@@ -13,6 +14,7 @@ import { type TrainingAction } from '@/features/main/training-actions';
 export default function TrainingRoute() {
   const { action, exercise, entry } = useLocalSearchParams<{ action?: string; exercise?: string; entry?: string }>();
   const { ui } = useAppTheme();
+  const { busy, error, refresh } = useWorkout();
   const active = useIsFocused();
   const [scrollY] = useState(() => new Animated.Value(0));
   const destination = (next: TrainingAction) => ({ pathname: '/treino' as const, params: { action: next } });
@@ -59,7 +61,10 @@ export default function TrainingRoute() {
       <Pressable accessibilityRole="button" onPress={back} style={{ alignSelf: 'flex-start', justifyContent: 'center', minHeight: 44, paddingHorizontal: 18 }}>
         <Text style={ui.accentText}>‹  Voltar</Text>
       </Pressable>}
+    {error && !busy ? <Pressable accessibilityRole="button" onPress={() => void refresh()} style={ui.secondaryButton}>
+      <Text style={ui.accentText}>{error} Toca para atualizar.</Text>
+    </Pressable> : null}
+    {busy ? <Text accessibilityLiveRegion="polite" style={ui.muted}>A sincronizar…</Text> : null}
     {screen}
   </SafeAreaView>;
 }
-

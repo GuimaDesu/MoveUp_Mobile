@@ -1,9 +1,10 @@
+import { useWorkout } from '@/features/training/workout-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Reveal, useReducedMotion } from '@/components/motion';
-import { type EquipmentExercise, findEquipment } from '@/features/training/catalog';
+import { type ScannedEquipment } from '@/features/training/catalog';
 import { ExerciseInstructions, MuscleTags } from '@/features/training/exercise-instructions';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { TabScrollView } from '@/components/tab-scroll-view';
@@ -15,7 +16,8 @@ export function ScannerScreen({ active, scrollY, onBack, openPlan }: { active: b
   const { colors, ui } = useAppTheme();
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const [appActive, setAppActive] = useState(() => AppState.currentState !== 'background');
-  const [equipment, setEquipment] = useState<EquipmentExercise>();
+  const [equipment, setEquipment] = useState<ScannedEquipment>();
+  const { findEquipment } = useWorkout();
   const [code, setCode] = useState('');
   const [feedback, setFeedback] = useState('');
   const [cameraError, setCameraError] = useState(false);
@@ -138,9 +140,6 @@ export function ScannerScreen({ active, scrollY, onBack, openPlan }: { active: b
                   <Pressable accessibilityRole="button" onPress={() => identify(code)} style={ui.secondaryButton}>
                     <Text style={ui.buttonText}>Identificar equipamento</Text>
                   </Pressable>
-                  <Pressable accessibilityRole="button" onPress={() => identify('moveup:leg-press')} style={ui.secondaryButton}>
-                    <Text style={ui.buttonText}>Testar com equipamento de exemplo</Text>
-                  </Pressable>
                   {feedback ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{feedback}</Text> : null}
                 </View>
               </Reveal>
@@ -152,9 +151,13 @@ export function ScannerScreen({ active, scrollY, onBack, openPlan }: { active: b
               <View style={styles.result}>
                 <Text accessibilityLiveRegion="polite" style={styles.scanning}>EQUIPAMENTO DETETADO</Text>
                 <Text accessibilityRole="header" style={styles.heading}>{equipment.name}</Text>
-                <MuscleTags muscles={equipment.muscles} />
-                <ExerciseInstructions exercise={equipment} />
-                <PlanExerciseButton exercise={equipment} openPlan={openPlan} />
+                {equipment.instructions ? <Text style={ui.muted}>{equipment.instructions}</Text> : null}
+                {equipment.exercises.map((exercise) => <View key={exercise.id} style={ui.group}>
+                  {exercise.name !== equipment.name && <Text style={ui.buttonText}>{exercise.name}</Text>}
+                  <MuscleTags muscles={exercise.muscles} />
+                  <ExerciseInstructions exercise={exercise} />
+                  <PlanExerciseButton exercise={exercise} openPlan={openPlan} />
+                </View>)}
                 <Pressable accessibilityRole="button" onPress={reset} style={ui.primaryButton}>
                   <Text style={[ui.buttonText, ui.onAction]}>Ler outro código</Text>
                 </Pressable>

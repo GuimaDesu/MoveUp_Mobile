@@ -23,7 +23,7 @@ const statusLabels: Record<AvailabilityStatus, string> = {
 export function ClassesScreen({ scrollY, initialDate, initialClassId }: { scrollY: Animated.Value; initialDate?: string; initialClassId?: string }) {
   const styles = useStyles();
   const { ui } = useAppTheme();
-  const { classes, enrolledClassIds, waitlistedClassIds, enroll, cancel, toggleWaitlist } = useClassSchedule();
+  const { busy, error, refresh, classes, enrolledClassIds, waitlistedClassIds, enroll, cancel, toggleWaitlist } = useClassSchedule();
   const days = useMemo(() => Array.from({ length: 14 }, (_, offset) => {
     const date = new Date();
     date.setHours(0, 0, 0, 0);
@@ -71,6 +71,7 @@ export function ClassesScreen({ scrollY, initialDate, initialClassId }: { scroll
               <ClassCard
                 key={session.id}
                 session={session}
+                busy={busy}
                 focused={session.id === focusedClassId}
                 enrolled={enrolled}
                 waiting={waiting}
@@ -80,15 +81,19 @@ export function ClassesScreen({ scrollY, initialDate, initialClassId }: { scroll
               />
             );
           }) : <Text style={styles.empty}>Não há aulas disponíveis neste dia.</Text>}
-          <Text style={styles.disclaimer}>Horários e inscrições são dados de demonstração e ainda não são sincronizados com o ginásio.</Text>
+          {error ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>{error}</Text> : null}
+          <Pressable accessibilityRole="button" disabled={busy} style={ui.secondaryButton} onPress={() => void refresh()}>
+            <Text style={ui.buttonText}>{busy ? 'A atualizar…' : 'Atualizar aulas'}</Text>
+          </Pressable>
         </View>
       </TabScrollView>
     </View>
   );
 }
 
-function ClassCard({ session, focused, enrolled, waiting, onEnroll, onCancel, onToggleWaitlist }: {
+function ClassCard({ session, busy, focused, enrolled, waiting, onEnroll, onCancel, onToggleWaitlist }: {
   session: ClassDefinition;
+  busy: boolean;
   focused: boolean;
   enrolled: boolean;
   waiting: boolean;
@@ -115,8 +120,8 @@ function ClassCard({ session, focused, enrolled, waiting, onEnroll, onCancel, on
       : status === 'full' ? waiting ? 'Aviso ativo · remover' : 'Avisar-me quando houver vaga'
         : statusLabels[status];
   const action = status === 'enrolled' ? onCancel : status === 'full' ? onToggleWaitlist : onEnroll;
-  const enabled = status === 'enrolled' ? canCancel
-    : status === 'available' || status === 'last-spots' || status === 'full';
+  const enabled = !busy && (status === 'enrolled' ? canCancel
+    : status === 'available' || status === 'last-spots' || status === 'full');
   const statusStyle: Record<AvailabilityStatus, object> = {
     'opens-later': styles.status_opens_later,
     available: styles.status_available,
@@ -134,7 +139,7 @@ function ClassCard({ session, focused, enrolled, waiting, onEnroll, onCancel, on
         <View style={styles.activityIcon}><Text style={styles.activityEmoji}>{session.icon}</Text></View>
         <View style={ui.flex}>
           <Text style={styles.activity}>{session.activity}</Text>
-          <Text style={styles.instructor}>Instrutor: {session.instructor}</Text>
+          <Text style={styles.instructor}>{session.instructor ? 'Instrutor · ' + session.instructor : session.location || 'Local por indicar'}</Text>
         </View>
         <Text style={[styles.status, statusStyle[status]]}>{statusLabels[status]}</Text>
       </View>
@@ -143,7 +148,7 @@ function ClassCard({ session, focused, enrolled, waiting, onEnroll, onCancel, on
         <Text style={styles.duration}>{session.durationMinutes} min</Text>
       </View>
       <Text style={styles.description}>{session.description}</Text>
-      <Text style={styles.muscles}>Músculos: {session.muscles.join(', ')}.</Text>
+      {session.muscles.length > 0 && <Text style={styles.muscles}>Músculos · {session.muscles.join(', ')}</Text>}
       <View style={styles.capacityRow}>
         <Text style={styles.capacity}>{session.participants}/{session.capacity} participantes</Text>
         <Text style={styles.spaces}>{spaces ? `${spaces} vagas` : 'Sem vagas'}</Text>
@@ -162,7 +167,7 @@ function ClassCard({ session, focused, enrolled, waiting, onEnroll, onCancel, on
       >
         <Text style={[styles.actionText, !enabled && styles.disabledActionText, status === 'full' && styles.secondaryActionText]}>{buttonLabel}</Text>
       </Pressable>
-      {status === 'full' && waiting ? <Text style={styles.demoNotice}>Os avisos de vagas são demonstrativos; não são enviados em tempo real.</Text> : null}
+      {status === 'full' && waiting ? <Text style={styles.demoNotice}>Consulta os avisos na aplicação.</Text> : null}
     </View>
   );
 }

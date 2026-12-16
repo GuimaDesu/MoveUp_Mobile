@@ -52,12 +52,12 @@ export function TrainingProfileForm({ allowSkip = false, onSaved }: { allowSkip?
     const weightKg = parseTrainingMetric(weight);
     const heightCm = parseTrainingMetric(height);
 
-    if (ageYears === undefined) {
-      setError('Introduz a idade em anos completos ou deixa o campo em branco.');
-    } else if (weightKg === undefined) {
-      setError('Introduz um peso válido em kg ou deixa o campo em branco.');
-    } else if (heightCm === undefined) {
-      setError('Introduz uma altura válida em cm ou deixa o campo em branco.');
+    if (ageYears === undefined || (ageYears !== null && (ageYears < 13 || ageYears > 120))) {
+      setError('Indica uma idade entre 13 e 120 anos ou deixa o campo em branco.');
+    } else if (weightKg === undefined || (weightKg !== null && weightKg > 500)) {
+      setError('Indica um peso até 500 kg ou deixa o campo em branco.');
+    } else if (heightCm === undefined || (heightCm !== null && heightCm > 300)) {
+      setError('Indica uma altura até 300 cm ou deixa o campo em branco.');
     } else {
       void persist({ age: ageYears, weightKg, heightCm, goals: goals.trim(), schedule });
     }
@@ -69,7 +69,7 @@ export function TrainingProfileForm({ allowSkip = false, onSaved }: { allowSkip?
 
   return (
     <View style={styles.form}>
-      <Text style={styles.help}>Na demonstração, usa valores fictícios. Podes deixar campos em branco.</Text>
+      <Text style={styles.help}>Preenche apenas os dados de treino que pretendes partilhar com o profissional atribuído. Os campos são opcionais.</Text>
 
       <View style={styles.metrics}>
         <MetricField label="Idade" value={age} placeholder="25" onChange={setAge} integer disabled={saving} />

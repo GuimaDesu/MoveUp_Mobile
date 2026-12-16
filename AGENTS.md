@@ -4,7 +4,7 @@ O MoveUp Connect é uma PAP do Curso Profissional de Técnico de Programação I
 
 ## Stack e documentação Expo
 
-Usa React Native, Expo, TypeScript estrito, Expo Router e Hermes. A evolução prevê Firebase Authentication, Cloud Firestore, Firebase Storage, SQLite, Expo Notifications e EAS Build. Usa Git e GitHub para controlo de versões. A distribuição final é nativa e independente do Expo Go. Adiciona dependências quando a funcionalidade as exigir e dá preferência aos módulos recomendados pelo Expo.
+Usa React Native, Expo, TypeScript estrito, Expo Router e Hermes. O backend móvel usa Supabase Auth, PostgreSQL/Data API com RLS e Supabase Storage; a evolução prevê SQLite, Expo Notifications e EAS Build. O website institucional mantém Firebase Hosting. Usa Git e GitHub para controlo de versões. A distribuição final é nativa e independente do Expo Go. Adiciona dependências quando a funcionalidade as exigir e dá preferência aos módulos recomendados pelo Expo.
 
 Antes de alterar código que usa Expo, EAS ou React Native:
 
@@ -24,7 +24,7 @@ Instala dependências com `npx expo install <pacote>`. O repositório usa npm e 
 
 ## Dados e segurança
 
-Usa dados fictícios e projetos de teste autorizados. Nunca ligues a sistemas reais sem autorização nem incluas dados pessoais reais, segredos, tokens, chaves privadas, certificados ou contas de serviço no Git ou no bundle. Usa `EXPO_PUBLIC_*` apenas para configuração pública do cliente. Aplica menor privilégio, regras Firestore e Storage que isolem contas e testes de acessos negados. Mantém a cache local isolada por utilizador. Antes de tratar dados reais, confirma os requisitos com o ginásio e segue o [guia de segurança](docs/security.md).
+Usa dados fictícios e projetos de teste autorizados. Nunca ligues a sistemas reais sem autorização nem incluas dados pessoais reais, segredos, tokens, chaves privadas, certificados ou contas de serviço no Git ou no bundle. Usa `EXPO_PUBLIC_*` apenas para configuração pública do cliente. Aplica menor privilégio, RLS PostgreSQL e políticas Supabase Storage que isolem contas e testes de acessos negados. Mantém a cache local isolada por utilizador. Antes de tratar dados reais, confirma os requisitos com o ginásio e segue o [guia de segurança](docs/security.md).
 
 ## Validação
 

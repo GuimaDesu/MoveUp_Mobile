@@ -7,11 +7,12 @@ import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { ProfileAvatar } from './profile-avatar';
 import { makeProfilePhoto } from './profile-photo';
 import { useAppPreferences } from './profile-preferences-context';
-import { demoCustomerNumber } from './profile-preferences';
+import { useAuth } from '@/features/auth/auth-context';
 
 export function ProfileIdentity() {
   const { ui } = useAppTheme();
   const styles = useStyles();
+  const { memberNumber } = useAuth();
   const { preferences, profilePhoto, ready, saveProfilePhoto } = useAppPreferences();
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -55,9 +56,9 @@ export function ProfileIdentity() {
       <View style={styles.identity}>
         <ProfileAvatar name={preferences.displayName} photo={profilePhoto} size={66} />
         <View style={styles.details}>
-          <Text style={styles.eyebrow}>CONTA DE DEMONSTRAÇÃO</Text>
+          <Text style={styles.eyebrow}>MOVEUP CONNECT</Text>
           <Text style={styles.name}>{preferences.displayName}</Text>
-          <Text style={styles.detail}>N.º de cliente {demoCustomerNumber}</Text>
+          <Text style={styles.detail}>{memberNumber ? 'N.º de cliente ' + memberNumber : 'Sócio'}</Text>
         </View>
       </View>
       <View style={styles.actions}>

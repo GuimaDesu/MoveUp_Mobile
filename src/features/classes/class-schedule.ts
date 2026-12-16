@@ -4,6 +4,7 @@ export type ClassDefinition = {
   activity: string;
   icon: string;
   instructor: string;
+  location?: string;
   startTime: string;
   durationMinutes: number;
   description: string;
@@ -23,7 +24,7 @@ export type ClassAvailabilityNotice = {
   classId: string;
   className: string;
   createdAt: number;
-  source: 'demo';
+  source: 'demo' | 'server';
 };
 
 export type ClassScheduleState = {
@@ -192,3 +193,10 @@ export type ClassScheduleAction =
   | { type: 'toggle-waitlist'; classId: string; now: Date }
   | { type: 'availability-changed'; classId: string; participants: number; now: Date }
   | { type: 'dismiss-notice'; noticeId: string };
+
+export function initialClassSchedule(): ClassScheduleState {
+  return {
+    classes: [],
+    enrolledClassIds: [], waitlistedClassIds: [], notices: [],
+  };
+}

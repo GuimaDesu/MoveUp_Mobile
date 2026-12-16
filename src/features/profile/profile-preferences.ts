@@ -24,8 +24,7 @@ export type AppPreferences = {
   homeSections: readonly HomeSection[];
 };
 
-export const demoCustomerNumber = '0001';
-const previousDemoDisplayName = 'Tom\u00E1s Lima';
+const previousDemoDisplayName = 'Tomás Lima';
 
 export const defaultPreferences: AppPreferences = {
   displayName: 'Rodrigo Reidelas',

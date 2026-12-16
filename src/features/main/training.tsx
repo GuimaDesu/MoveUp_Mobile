@@ -2,13 +2,12 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { type Animated, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Reveal } from '@/components/motion';
-import { useDemoSession } from '@/features/session/demo-session';
-import { exerciseCatalog } from '@/features/training/catalog';
+import { useWorkout } from '@/features/training/workout-context';
 import { ExerciseInstructions, MuscleTags } from '@/features/training/exercise-instructions';
 import { ExerciseMedia } from '@/features/training/exercise-media';
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { TabScrollView } from '@/components/tab-scroll-view';
-import { getWorkoutPlan, parseTrainingSet, type PlannedExercise, type TrainingSet, workoutPlans } from '@/features/training/workout';
+import { parseTrainingSet, type PlannedExercise, type TrainingSet } from '@/features/training/workout';
 
 export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, onHome, onFinish }: {
   active: boolean;
@@ -21,16 +20,16 @@ export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, 
   const styles = useStyles();
   const { ui } = useAppTheme();
   const { sets, recordSet, startWorkout, startedAt, exercises, finishWorkout, currentExerciseId, history,
-    planId, selectPlan, selectWorkoutExercise } = useDemoSession();
+    plan, workoutPlans, exerciseCatalog, refresh, busy, planId, selectPlan, selectWorkoutExercise } = useWorkout();
   const [choosingPlan, setChoosingPlan] = useState(false);
   const scroll = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
-  const plan = getWorkoutPlan(planId);
   const hasStarted = startedAt !== null;
   const position = exercises.findIndex((item) => item.id === exerciseId);
   const exercise = exercises[position];
   const next = exercises[position + 1];
-  const previousEntry = exercise ? history.find((entry) => entry.sets.some((set) => set.exerciseId === exercise.id)) : undefined;
-  const previousSets = previousEntry?.sets.filter((set) => set.exerciseId === exercise?.id) ?? [];
+  const catalogId = exercise?.catalogId ?? exercise?.id;
+  const previousEntry = exercise ? history.find((entry) => entry.sets.some((set) => set.exerciseId === catalogId)) : undefined;
+  const previousSets = previousEntry?.sets.filter((set) => set.exerciseId === catalogId) ?? [];
   const exercisesDone = exercises.filter(
     (item) => sets.filter((entry) => entry.exerciseId === item.id).length >= item.target,
   ).length;
@@ -45,11 +44,11 @@ export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, 
     onSelectExercise(id);
   }
 
-  function startOrResume() {
+  async function startOrResume() {
     const id = currentExerciseId ?? exercises[0]?.id;
     if (!id) return;
     setChoosingPlan(false);
-    if (!hasStarted) startWorkout(id);
+    if (!hasStarted && !await startWorkout(id)) return;
     onSelectExercise(id);
   }
 
@@ -71,12 +70,17 @@ export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, 
                 <Pressable accessibilityRole="button" onPress={leave} style={styles.back}>
                   <Text style={styles.backText}>{exercise ? '‹  Plano' : '‹  Voltar'}</Text>
                 </Pressable>
-                <Text accessibilityRole="header" style={styles.toolbarTitle}>{exercise ? plan.title : 'Plano de treino'}</Text>
+                <Text accessibilityRole="header" style={styles.toolbarTitle}>{exercise ? plan?.title : 'Plano de treino'}</Text>
                 {startedAt !== null && <Clock since={startedAt} active={active} />}
               </View>
             </Reveal>
 
-            {exercise ? (
+            {!plan ? <View style={ui.group}>
+              <Text style={ui.muted}>{busy ? 'A carregar…' : 'Ainda não tens um plano atribuído.'}</Text>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={() => void refresh()} style={ui.secondaryButton}>
+                <Text style={ui.buttonText}>Atualizar plano</Text>
+              </Pressable>
+            </View> : exercise ? (
               <ExerciseForm
                 key={exercise.id}
                 exercise={exercise}
@@ -133,16 +137,17 @@ export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, 
                   </View>
                 </Reveal>
                 {hasStarted && <WorkoutProgress done={exercisesDone} total={exercises.length} />}
-                <Pressable accessibilityRole="button" style={ui.primaryButton} onPress={startOrResume}>
+                {exercises.length === 0 && <Text style={ui.muted}>Este plano ainda não tem exercícios.</Text>}
+                <Pressable accessibilityRole="button" disabled={!exercises.length || busy} style={ui.primaryButton} onPress={startOrResume}>
                   <Text style={[ui.buttonText, ui.onAction]}>{hasStarted ? 'Retomar treino' : 'Iniciar treino'}</Text>
                 </Pressable>
-                {hasStarted && <Pressable accessibilityRole="button" style={ui.secondaryButton} onPress={() => { finishWorkout(); onFinish(); }}>
+                {hasStarted && <Pressable accessibilityRole="button" style={ui.secondaryButton} onPress={async () => { if (await finishWorkout()) onFinish(); }}>
                   <Text style={ui.buttonText}>Concluir e guardar treino</Text>
                 </Pressable>}
                 {exercises.map((item, index) => {
                   const recorded = sets.filter((entry) => entry.exerciseId === item.id).length;
                   const complete = recorded >= item.target;
-                  const details = exerciseCatalog.find((exerciseItem) => exerciseItem.id === item.id);
+                  const details = exerciseCatalog.find((exerciseItem) => exerciseItem.id === (item.catalogId ?? item.id));
                   return (
                     <Reveal key={item.id} order={index + 2}>
                       <Pressable
@@ -158,8 +163,8 @@ export function TrainingScreen({ active, scrollY, exerciseId, onSelectExercise, 
                           <Text style={styles.cardTitle}>{item.name}</Text>
                           <Text style={ui.muted}>{item.addedByMember
                             ? (hasStarted ? `${recorded} séries registadas` : 'Adicionado por ti')
-                            : `${item.target} × ${item.reps} reps.${hasStarted ? ` · ${recorded}/${item.target} séries` : ''}`}
-                            {details ? ` · ${details.equipment}` : ''}
+                            : `${item.target} ${item.reps ? '× ' + item.reps + ' reps.' : 'séries'}${hasStarted ? ` · ${recorded}/${item.target} séries` : ''}`}
+                            {details?.equipment ? ` · ${details.equipment}` : ''}
                           </Text>
                         </View>
                         <Text accessible={false} style={[styles.exerciseStatus, complete && styles.exerciseStatusComplete]}>{complete ? '✓' : '›'}</Text>
@@ -208,7 +213,7 @@ function ExerciseForm({ exercise, position, total, sets, previousSets, previousA
   hasStarted: boolean;
   active: boolean;
   onStart: () => void;
-  onSave: (entry: TrainingSet, expectedCount: number) => void;
+  onSave: (entry: TrainingSet, expectedCount: number) => Promise<boolean>;
   onNext: () => void;
   nextLabel: string;
 }) {
@@ -216,17 +221,19 @@ function ExerciseForm({ exercise, position, total, sets, previousSets, previousA
   const { ui } = useAppTheme();
   const lastSet = sets.at(-1);
   const previousSet = previousSets.at(-1);
-  const [reps, setReps] = useState(lastSet || !exercise.addedByMember ? String(lastSet?.reps ?? exercise.reps) : '');
+  const [reps, setReps] = useState(lastSet || !exercise.addedByMember ? String(lastSet?.reps ?? (exercise.reps || '')) : '');
   const [load, setLoad] = useState(lastSet || !exercise.addedByMember ? formatLoad(lastSet?.load ?? exercise.load) : '');
   const [message, setMessage] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
   const [showSeries, setShowSeries] = useState(false);
-  const details = exerciseCatalog.find((item) => item.id === exercise.id);
+  const { exerciseCatalog } = useWorkout();
+  const details = exerciseCatalog.find((item) => item.id === (exercise.catalogId ?? exercise.id));
   const targetReached = !exercise.addedByMember && sets.length >= exercise.target;
 
-  function save() {
+  async function save() {
     if (!hasStarted) return;
+    setMessage('');
     const entry = parseTrainingSet(exercise.id, reps, load);
     setInvalid(!entry);
     if (!entry) {
@@ -234,7 +241,7 @@ function ExerciseForm({ exercise, position, total, sets, previousSets, previousA
       return;
     }
     Keyboard.dismiss();
-    onSave(entry, sets.length);
+    if (!await onSave(entry, sets.length)) return;
     setMessage(`Série ${sets.length + 1} registada.`);
   }
 
@@ -244,7 +251,7 @@ function ExerciseForm({ exercise, position, total, sets, previousSets, previousA
         <View style={styles.hero}>
           <Text style={ui.label}>Exercício {position} de {total}{targetReached ? ' · Concluído' : ''}</Text>
           <Text accessibilityRole="header" style={styles.title}>{exercise.name}</Text>
-          <Text style={ui.muted}>{exercise.addedByMember ? 'Adicionado por ti' : `${exercise.target} séries · ${exercise.reps} repetições`}{details ? ` · ${details.equipment}` : ''}</Text>
+          <Text style={ui.muted}>{exercise.addedByMember ? 'Adicionado por ti' : `${exercise.target} séries${exercise.reps ? ' · ' + exercise.reps + ' repetições' : ''}`}{details?.equipment ? ` · ${details.equipment}` : ''}</Text>
           {details && <>
             <Text style={styles.description}>{details.description}</Text>
             <MuscleTags muscles={details.muscles} />
@@ -271,7 +278,7 @@ function ExerciseForm({ exercise, position, total, sets, previousSets, previousA
       >
         <View style={ui.flex}>
           <Text style={styles.cardTitle}>{showSeries ? 'Ocultar séries' : 'Ver séries'}</Text>
-          {hasStarted && <Text style={ui.muted}>{sets.length} registadas</Text>}
+          {hasStarted && <Text style={ui.muted}>{sets.length === 1 ? '1 registada' : sets.length + ' registadas'}</Text>}
         </View>
         <Text accessible={false} style={styles.backText}>{showSeries ? '⌃' : '⌄'}</Text>
       </Pressable>
@@ -306,7 +313,7 @@ function ExerciseForm({ exercise, position, total, sets, previousSets, previousA
                 ) : (
                   <>
                     <Text style={[ui.muted, ui.flex]}>{entry ? formatLoad(entry.load) : exercise.addedByMember ? '—' : formatLoad(exercise.load)}</Text>
-                    <Text style={[ui.muted, ui.flex]}>{entry?.reps ?? (exercise.addedByMember ? '—' : exercise.reps)}</Text>
+                    <Text style={[ui.muted, ui.flex]}>{entry?.reps ?? (exercise.reps || '—')}</Text>
                     <Text accessibilityLabel={entry ? 'Série registada' : 'Série pendente'} style={styles.check}>{entry ? '✓' : '○'}</Text>
                   </>
                 )}
@@ -317,7 +324,7 @@ function ExerciseForm({ exercise, position, total, sets, previousSets, previousA
         </View>
       )}
 
-      {hasStarted && <RestTimer active={active} />}
+      {hasStarted && exercise.restSeconds !== 0 && <RestTimer active={active} duration={exercise.restSeconds ?? 90} />}
       <Pressable accessibilityRole="button" onPress={onNext} style={ui.secondaryButton}>
         <Text style={ui.buttonText}>{nextLabel}</Text>
       </Pressable>
@@ -348,11 +355,10 @@ function Clock({ since, active }: { since: number; active: boolean }) {
   return <Text accessibilityLabel={`Tempo de treino: ${time}`} style={styles.badge}>{time}</Text>;
 }
 
-function RestTimer({ active }: { active: boolean }) {
+function RestTimer({ active, duration }: { active: boolean; duration: number }) {
   const styles = useStyles();
   const { ui } = useAppTheme();
   const [since, setSince] = useState<number | null>(null);
-  const duration = 90;
   const elapsed = useElapsed(since, active, duration);
   const remaining = Math.max(0, duration - elapsed);
   const running = since !== null && remaining > 0;
@@ -363,7 +369,7 @@ function RestTimer({ active }: { active: boolean }) {
       <View style={styles.restHeader}>
         <View style={ui.flex}>
           <Text style={styles.cardTitle}>Descanso</Text>
-          <Text accessibilityLiveRegion="polite" style={ui.muted}>{finished ? 'Descanso concluído' : running ? 'Tempo restante' : '1 min 30 s'}</Text>
+          <Text accessibilityLiveRegion="polite" style={ui.muted}>{finished ? 'Descanso concluído' : running ? 'Tempo restante' : formatTime(duration)}</Text>
         </View>
         {since !== null && <Text style={styles.restTime}>{formatTime(remaining)}</Text>}
       </View>

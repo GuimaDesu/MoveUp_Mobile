@@ -6,7 +6,7 @@ export const muscleGroups = ['Todos', 'Peito', 'Costas', 'Pernas', 'Ombros', 'Tr
 export type EquipmentExercise = {
   id: string;
   name: string;
-  group: Exclude<(typeof muscleGroups)[number], 'Todos'>;
+  group: string;
   muscles: string[];
   equipment: string;
   description: string;
@@ -16,6 +16,12 @@ export type EquipmentExercise = {
     image?: ImageSourcePropType;
     video?: NonNullable<VideoSource>;
   };
+};
+
+export type ScannedEquipment = {
+  name: string;
+  instructions: string;
+  exercises: EquipmentExercise[];
 };
 
 export const exerciseCatalog: EquipmentExercise[] = [
@@ -95,10 +101,10 @@ export function findEquipment(value: string) {
   return exerciseCatalog.find((exercise) => code === equipmentCodePrefix + exercise.id);
 }
 
-export function searchExercises(query: string, group: (typeof muscleGroups)[number]) {
+export function searchExercises(query: string, group: string, catalog = exerciseCatalog) {
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
-  return exerciseCatalog.filter((exercise) => {
+  return catalog.filter((exercise) => {
     const searchable = normalize([exercise.name, exercise.group, exercise.equipment, ...exercise.muscles].join(' '));
     return (group === 'Todos' || exercise.group === group) && terms.every((term) => searchable.includes(term));
   });

@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 
-import { demoDashboard, homeSectionLabels } from './dashboard-data';
+import { homeSectionLabels } from './dashboard-data';
 import { EvolutionChart, PersonalObjectives } from './dashboard-widgets';
 
 export function DashboardWidgetDetail({ section }: { section: 'objectives' | 'evolution' }) {
@@ -15,17 +15,9 @@ export function DashboardWidgetDetail({ section }: { section: 'objectives' | 'ev
         <Text style={ui.muted}>
           {section === 'objectives'
             ? 'Acompanha aqui o progresso de cada objetivo pessoal.'
-            : 'Vê a evolução da carga registada e compara o progresso com o teu objetivo.'}
+            : 'Vê a evolução da carga registada nos últimos cinco treinos com o mesmo exercício.'}
         </Text>
-        {section === 'objectives' ? <PersonalObjectives /> : <EvolutionChart
-          values={demoDashboard.evolution.values}
-          labels={demoDashboard.evolution.periodLabels}
-          unit={demoDashboard.evolution.unit}
-          exercise={demoDashboard.evolution.exercise}
-          change={demoDashboard.evolution.changeLabel}
-          record={demoDashboard.evolution.personalRecord}
-          goal={demoDashboard.evolution.goal}
-        />}
+        {section === 'objectives' ? <PersonalObjectives /> : <EvolutionChart />}
       </View>
     </ScrollView>
   );

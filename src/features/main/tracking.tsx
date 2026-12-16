@@ -1,5 +1,5 @@
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
-import { type Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
@@ -9,19 +9,18 @@ import { TabScrollView } from '@/components/tab-scroll-view';
 import { classDateTime, dateFromKey, localDateKey } from '@/features/classes/class-schedule';
 import { useClassSchedule } from '@/features/classes/class-schedule-context';
 
-import { type DemoConversation, demoConversations } from './tracking-message-data';
+import type { Conversation } from './tracking-message-data';
 import type { NotificationTarget } from './dashboard-notifications';
 import { trackingSections, type TrackingSection } from './tracking-sections';
-import { createDemoAttendanceHistory } from './tracking-attendance';
+import { useTracking } from './tracking-context';
+import { useAppPreferences } from '@/features/profile/profile-preferences-context';
 
 const sections = trackingSections;
-const conversations = Object.values(demoConversations);
 
-export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConversation, readConversationIds, onUnreadMessagesChange, unreadNotificationCount, notificationRequest }: {
+export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConversation, onUnreadMessagesChange, unreadNotificationCount, notificationRequest }: {
   scrollY: Animated.Value;
   onOpenNotifications: () => void;
   onReadMessageConversation: (conversationId: string) => void;
-  readConversationIds: string[];
   onUnreadMessagesChange: (hasUnread: boolean) => void;
   unreadNotificationCount: number;
   notificationRequest: { requestId: number; target: Extract<NotificationTarget, { tab: 'acompanhamento' }> } | null;
@@ -31,16 +30,15 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConv
   const scroll = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const [sectionOverride, setSectionOverride] = useState<{ requestId: number; section: TrackingSection } | null>(null);
   const [monthOffset, setMonthOffset] = useState(0);
-  const [attendanceHistory] = useState(createDemoAttendanceHistory);
+  const { conversations, announcements, attendanceHistory, nutrition, appointments, busy, error, refresh } = useTracking();
+  const { trainingProfile } = useAppPreferences();
+  const nutritionChat = conversations.find((chat) => !chat.trainer);
   const attendanceByDate = useMemo(() => new Map(attendanceHistory.map((record) => [record.date, record])), [attendanceHistory]);
-  const [unreadIds, setUnreadIds] = useState<DemoConversation['id'][]>(() => (
-    conversations.filter((conversation) => conversation.unread).map((conversation) => conversation.id)
-  ));
-  const unreadConversationIds = unreadIds.filter((id) => !readConversationIds.includes(id));
+  const unreadConversationIds = conversations.filter((chat) => chat.unread).map((chat) => chat.id);
   useEffect(() => {
     onUnreadMessagesChange(unreadConversationIds.length > 0);
   }, [onUnreadMessagesChange, unreadConversationIds.length]);
-  const [conversationOverride, setConversationOverride] = useState<{ requestId: number; conversation: DemoConversation | null } | null>(null);
+  const [conversationOverride, setConversationOverride] = useState<{ requestId: number; conversation: Conversation | null } | null>(null);
   const { classes, enrolledClassIds } = useClassSchedule();
   const requestId = notificationRequest?.requestId ?? 0;
   const section = sectionOverride?.requestId === requestId
@@ -50,7 +48,7 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConv
     ? conversations.find((item) => item.id === notificationRequest.target.conversationId) ?? null
     : null;
   const openConversation = conversationOverride?.requestId === requestId
-    ? conversationOverride.conversation
+    ? conversations.find((chat) => chat.id === conversationOverride.conversation?.id)
     : requestedConversation;
   const now = new Date();
   const month = new Date();
@@ -59,7 +57,7 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConv
   const monthLabel = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(month);
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const mondayOffset = (month.getDay() + 6) % 7;
-  const classDayKeys = new Set(classes.map((item) => item.date));
+  const classDayKeys = new Set(classes.filter((item) => enrolledClassIds.includes(item.id) && !item.cancelled).map((item) => item.date));
   const upcomingClasses = classes.filter((item) => enrolledClassIds.includes(item.id) && classDateTime(item, item.startTime) > now)
     .sort((left, right) => classDateTime(left, left.startTime).getTime() - classDateTime(right, right.startTime).getTime());
 
@@ -69,9 +67,8 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConv
     setSectionOverride({ requestId, section: next });
   }
 
-  function viewConversation(conversation: DemoConversation) {
+  function viewConversation(conversation: Conversation) {
     setConversationOverride({ requestId, conversation });
-    setUnreadIds((current) => current.filter((id) => id !== conversation.id));
     onReadMessageConversation(conversation.id);
   }
 
@@ -124,6 +121,7 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConv
           </View>
           {section === 'Mensagens' && <>
             <Text accessibilityRole="header" style={styles.panelTitle}>Conversas</Text>
+            {!conversations.length && <Text style={styles.muted}>{busy ? 'A carregar…' : 'Ainda não tens conversas atribuídas.'}</Text>}
             <View style={styles.conversationList}>
               {conversations.map((conversation, index) => (
                 <ConversationRow
@@ -136,13 +134,18 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConv
               ))}
             </View>
             <Heading title="Comunicados da equipa" />
-            <View style={styles.notice}><Text style={styles.kind}>INÊS CARVALHO · ONTEM</Text><Text style={styles.rowTitle}>Pequena nota para a próxima sessão</Text><Text style={styles.muted}>Vamos rever a técnica e ajustar as cargas em conjunto.</Text></View>
+            {!announcements.length && <Text style={styles.muted}>Sem comunicados.</Text>}
+            {announcements.map((item) => <View key={item.id} style={styles.notice}>
+              <Text style={styles.kind}>{new Date(item.createdAt).toLocaleDateString('pt-PT')}</Text>
+              <Text style={styles.rowTitle}>{item.title}</Text><Text style={styles.muted}>{item.body}</Text>
+            </View>)}
           </>}
           {section === 'Calendário' && <>
             <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Calendário pessoal</Text></View>
             <View style={styles.calendar}><View style={styles.monthRow}><Pressable accessibilityLabel="Mês anterior" onPress={() => setMonthOffset((value) => value - 1)} style={styles.monthButton}><Text style={styles.monthArrow}>‹</Text></Pressable><Text style={styles.monthTitle}>{monthLabel}</Text><Pressable accessibilityLabel="Próximo mês" onPress={() => setMonthOffset((value) => value + 1)} style={styles.monthButton}><Text style={styles.monthArrow}>›</Text></Pressable></View><View style={styles.week}>{['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((day, i) => <Text key={`${day}-${i}`} style={styles.weekday}>{day}</Text>)}</View><View style={styles.days}>{Array.from({ length: Math.ceil((mondayOffset + daysInMonth) / 7) * 7 }, (_, i) => { const date = i - mondayOffset + 1; const key = date > 0 && date <= daysInMonth ? localDateKey(new Date(month.getFullYear(), month.getMonth(), date)) : ''; const active = key !== '' && classDayKeys.has(key); const today = date === new Date().getDate() && monthOffset === 0; return <View key={i} style={styles.dayCell}>{date > 0 && date <= daysInMonth ? <View style={[styles.dayNumber, today && styles.today, active && styles.eventDay]}><Text style={[styles.dayText, today && styles.todayText]}>{date}</Text></View> : null}{attendanceByDate.has(key) && <View style={[styles.dayDot, attendanceByDate.get(key)?.status === 'attended' ? styles.dayDotPresent : styles.dayDotAbsent]} />}</View>; })}</View><View style={styles.legend}><Legend color="#FFFFFF" borderColor="#89909A" label="Presença" /><Legend color={colors.accent} label="Ausência" /><Legend color={colors.surface} borderColor={colors.accentBorder} label="Aula marcada" /></View></View>
             <Heading title={'Hist\u00f3rico de entradas e sa\u00eddas'} />
             <View style={styles.attendanceList}>
+              {!attendanceHistory.length && <Text style={styles.muted}>Ainda não há entradas registadas.</Text>}
               {attendanceHistory.map((record, index) => {
                 const attended = record.status === 'attended';
                 const dateLabel = new Intl.DateTimeFormat('pt-PT', {
@@ -170,18 +173,30 @@ export function TrackingScreen({ scrollY, onOpenNotifications, onReadMessageConv
               })}
             </View>
             <Heading title="Próximas aulas reservadas" />
-            {upcomingClasses.length ? <View style={styles.list}>{upcomingClasses.slice(0, 4).map((item) => <EventRow key={item.id} day={dateFromKey(item.date).toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric' })} time={item.startTime} title={item.activity} type="Inscrição confirmada · demonstração" />)}</View> : <Text style={styles.muted}>Ainda não tens aulas reservadas.</Text>}
-            <DemoNote text="Marcações, presenças e histórico apresentados como dados fictícios." />
+            {upcomingClasses.length ? <View style={styles.list}>{upcomingClasses.slice(0, 4).map((item) => <EventRow key={item.id} day={dateFromKey(item.date).toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric' })} time={item.startTime} title={item.activity} type="Inscrição confirmada" />)}</View> : <Text style={styles.muted}>Ainda não tens aulas reservadas.</Text>}
+            {appointments.length > 0 && <Heading title="Próximas marcações" />}
+            {appointments.map((item) => <EventRow key={item.id}
+              day={new Date(item.startsAt).toLocaleDateString('pt-PT')} time={new Date(item.startsAt).toTimeString().slice(0, 5)}
+              title={item.kind} type="Marcação confirmada" />)}
           </>}
           {section === 'Nutrição' && <>
             <View style={styles.sectionIntro}><Text style={styles.panelTitle}>Acompanhamento nutricional</Text></View>
-            <View style={styles.plan}><Text style={styles.kind}>PLANO ALIMENTAR · MARTA COSTA</Text><Text style={styles.planTitle}>Plano de acompanhamento</Text><Text style={styles.muted}>Última atualização · 2 dezembro</Text><View style={styles.line} /><Text style={styles.planSection}>Pequeno-almoço</Text><Text style={styles.muted}>Consulta o plano alimentar partilhado pela profissional.</Text><View style={styles.line} /><Text style={styles.planSection}>Objetivos definidos</Text><View style={styles.chipRow}><Text style={styles.chip}>Registo regular</Text><Text style={styles.chip}>Avaliação mensal</Text></View></View>
-            <Heading title="Evolução do peso" trailing="Últimos 5 registos" /><View style={styles.chart}><View style={styles.chartMeta}><Text style={styles.chartValue}>68,4 <Text style={styles.chartUnit}>kg</Text></Text><Text style={styles.change}>−0,8 kg</Text></View><View style={styles.chartArea}>{[52, 65, 60, 78, 70].map((height, i) => <View key={i} style={styles.barColumn}><View style={[styles.bar, { height: `${height}%` }]} /><Text style={styles.barLabel}>{['Ago', 'Set', 'Out', 'Nov', 'Dez'][i]}</Text></View>)}</View><Text style={styles.muted}>Registos de demonstração · sem interpretação automática.</Text></View>
-            <Pressable accessibilityRole="button" style={styles.secondaryAction} onPress={() => viewConversation(demoConversations.nutrition)}>
-              <Text style={styles.secondaryText}>Ver conversa com a nutricionista  ›</Text>
-            </Pressable>
-            <DemoNote text="Sem recomendações clínicas ou nutricionais automáticas." />
+            {nutrition.length === 0 && <Text style={styles.muted}>Ainda não há notas partilhadas contigo.</Text>}
+            {nutrition.map((item) => <View key={item.id} style={styles.plan}>
+              <Text style={styles.kind}>{new Date(item.createdAt).toLocaleDateString('pt-PT')}</Text>
+              <Text style={styles.muted}>{item.body}</Text>
+            </View>)}
+            <Heading title="Peso no perfil" />
+            <View style={styles.chart}><Text style={styles.chartValue}>{trainingProfile?.weightKg == null ? '—' :
+              trainingProfile.weightKg.toLocaleString('pt-PT') + ' kg'}</Text></View>
+            {nutritionChat && <Pressable accessibilityRole="button" style={styles.secondaryAction} onPress={() => viewConversation(nutritionChat)}>
+              <Text style={styles.secondaryText}>Ver conversa de nutrição  ›</Text>
+            </Pressable>}
           </>}
+          {error ? <Text style={ui.accentText}>{error}</Text> : null}
+          <Pressable accessibilityRole="button" disabled={busy} style={ui.secondaryButton} onPress={() => void refresh()}>
+            <Text style={ui.buttonText}>{busy ? 'A atualizar…' : 'Atualizar acompanhamento'}</Text>
+          </Pressable>
         </View>
       </TabScrollView>
       {openConversation && <ConversationView conversation={openConversation} onClose={closeConversation} />}
@@ -194,7 +209,7 @@ function Heading({ title, trailing, onPress }: { title: string; trailing?: strin
   return <View style={styles.heading}><Text accessibilityRole="header" style={styles.headingTitle}>{title}</Text>{trailing && <Pressable disabled={!onPress} onPress={onPress}><Text style={styles.headingTrailing}>{trailing}</Text></Pressable>}</View>;
 }
 function ConversationRow({ conversation, unread, showDivider, onPress }: {
-  conversation: DemoConversation;
+  conversation: Conversation;
   unread: boolean;
   showDivider: boolean;
   onPress: () => void;
@@ -224,10 +239,12 @@ function ConversationRow({ conversation, unread, showDivider, onPress }: {
   );
 }
 
-function ConversationView({ conversation, onClose }: { conversation: DemoConversation; onClose: () => void }) {
+function ConversationView({ conversation, onClose }: { conversation: Conversation; onClose: () => void }) {
   const styles = useStyles();
   const { ui } = useAppTheme();
   const reducedMotion = useReducedMotion();
+  const [draft, setDraft] = useState('');
+  const { send, busy, error, refresh } = useTracking();
   return (
     <Modal visible animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
       <SafeAreaView style={ui.screen}>
@@ -240,13 +257,18 @@ function ConversationView({ conversation, onClose }: { conversation: DemoConvers
             <Text style={styles.conversationRole}>{conversation.role}</Text>
           </View>
         </View>
-        <ScrollView contentContainerStyle={ui.tabScroll}>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={ui.tabScroll}>
           <View style={[ui.column, styles.thread]}>
-            <Text style={styles.conversationTime}>{conversation.time}</Text>
-            <View style={styles.messageBubble}>
-              <Text style={styles.messageText}>{conversation.message}</Text>
-            </View>
-            <DemoNote text="Conversa de demonstração. O envio de mensagens ainda não está disponível." />
+            {conversation.messages.map((item) => <View key={item.id} style={[styles.messageBubble, { alignSelf: item.mine ? 'flex-end' : 'flex-start' }]}>
+              <Text style={styles.conversationTime}>{item.mine ? 'Tu · ' : ''}{new Date(item.sentAt).toLocaleString('pt-PT')}</Text>
+              <Text style={styles.messageText}>{item.body}</Text>
+            </View>)}
+            {error ? <Pressable onPress={() => void refresh()}><Text style={ui.accentText}>{error} Toca para atualizar.</Text></Pressable> : null}
+            <TextInput accessibilityLabel="Mensagem" multiline maxLength={4000} style={ui.input} value={draft} editable={!busy} onChangeText={setDraft} />
+            <Pressable accessibilityRole="button" style={ui.primaryButton} disabled={busy || !draft.trim()}
+              onPress={async () => { if (await send(conversation, draft)) setDraft(''); }}>
+              <Text style={[ui.buttonText, ui.onAction]}>Enviar</Text>
+            </Pressable>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -262,10 +284,7 @@ function Legend({ color, label, borderColor }: { color: string; label: string; b
   const styles = useStyles();
   return <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: color }, borderColor && { borderWidth: 1, borderColor }]} /><Text style={styles.mutedSmall}>{label}</Text></View>;
 }
-function DemoNote({ text }: { text: string }) {
-  const styles = useStyles();
-  return <Text style={styles.demoNote}>ⓘ  {text}</Text>;
-}
+
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
   content: { gap: 10 },
@@ -317,7 +336,6 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   thread: { gap: 9 },
   messageBubble: { alignSelf: 'flex-start', maxWidth: '90%', paddingHorizontal: 13, paddingVertical: 10, backgroundColor: colors.surface, borderRadius: 14, borderTopLeftRadius: 4, borderWidth: 1, borderColor: colors.border },
   messageText: { color: colors.text, fontSize: 15, lineHeight: 22 },
-  demoNote: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 2 },
   calendar: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 13 }, monthRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 }, monthButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: colors.background }, monthArrow: { color: colors.text, fontSize: 23 }, monthTitle: { color: colors.text, fontSize: 15, fontWeight: '800', textTransform: 'capitalize' }, week: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 8 }, weekday: { width: '13%', textAlign: 'center', color: colors.muted, fontSize: 10, fontWeight: '700' }, days: { flexDirection: 'row', flexWrap: 'wrap' }, dayCell: { width: '14.28%', height: 39, alignItems: 'center', justifyContent: 'center' }, dayNumber: { width: 31, height: 31, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }, today: { backgroundColor: colors.accent }, eventDay: { borderWidth: 1, borderColor: colors.accentBorder }, dayText: { color: colors.text, fontSize: 11 }, todayText: { color: colors.onAccent, fontWeight: '900' }, dayDot: { position: 'absolute', bottom: 1, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.accent }, legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12, paddingTop: 11, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 }, legendDot: { width: 6, height: 6, borderRadius: 3 }, eventRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }, eventDate: { width: 50 }, eventDayLabel: { color: colors.text, fontSize: 10, fontWeight: '800' }, eventMarker: { width: 3, height: 30, borderRadius: 2, backgroundColor: colors.accent },
   plan: { padding: 15, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14 }, planTitle: { color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 7 }, planSection: { color: colors.text, fontSize: 13, fontWeight: '800', marginTop: 12 }, chipRow: { flexDirection: 'row', gap: 7, marginTop: 9 }, chip: { color: colors.text, fontSize: 10, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 15, backgroundColor: colors.accentSurface }, chart: { padding: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14 }, chartMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, chartValue: { color: colors.text, fontSize: 24, fontWeight: '900' }, chartUnit: { color: colors.muted, fontSize: 13 }, change: { color: colors.success, fontSize: 12, fontWeight: '800' }, chartArea: { height: 125, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', marginVertical: 9, paddingHorizontal: 8 }, barColumn: { height: '100%', flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 5 }, bar: { width: 19, borderTopLeftRadius: 5, borderTopRightRadius: 5, backgroundColor: colors.accent, opacity: 0.85 }, barLabel: { color: colors.muted, fontSize: 9 }, secondaryAction: { padding: 13, borderRadius: 11, alignItems: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }, secondaryText: { color: colors.text, fontSize: 12, fontWeight: '800' },
   goalCard: { padding: 15, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, marginBottom: 2 }, goalTop: { flexDirection: 'row', justifyContent: 'space-between' }, achievementRow: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }, achievementIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: colors.accentSurface }, unlocked: { color: colors.success, fontSize: 17, fontWeight: '900' }, footer: { color: colors.muted, fontSize: 9, lineHeight: 14, textAlign: 'center', marginTop: 3 },

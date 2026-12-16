@@ -1,6 +1,7 @@
+import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { useState, type ReactNode } from 'react';
-import { type Animated, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { type Animated, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { createThemedStyles, useAppTheme } from '@/components/app-theme';
 import { TabScrollView } from '@/components/tab-scroll-view';
@@ -53,10 +54,10 @@ export function SettingsScreen({ scrollY }: { scrollY: Animated.Value }) {
           <ProfileIdentity />
 
           {feedback ? <Text accessibilityLiveRegion="polite" style={styles.success}>{feedback}</Text> : null}
-          {storageError ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>As preferências podem não ficar guardadas neste dispositivo. Tenta novamente.</Text> : null}
+          {storageError ? <Text accessibilityLiveRegion="polite" style={ui.accentText}>Não foi possível sincronizar as preferências. Tenta novamente.</Text> : null}
 
           <SettingsSection title="Conta">
-            <SettingsLink label="Alterar palavra-passe" onPress={() => showPanel('password')} />
+            <SettingsLink label="Palavra-passe e segurança" onPress={() => router.push('/conta')} />
           </SettingsSection>
 
           <SettingsSection title="Dados de treino">
@@ -157,7 +158,6 @@ function SettingsSwitch({ label, detail, value, disabled, onChange }: { label: s
           onValueChange={onChange}
           trackColor={{ false: colors.switchOff, true: colors.action }}
           thumbColor={colors.onAction}
-          {...(Platform.OS === 'web' && { activeThumbColor: colors.onAction })}
         />
       </View>
     </View>
