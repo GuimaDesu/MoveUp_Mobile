@@ -94,11 +94,11 @@ function notificationGroup(createdAt: number, now: Date): string {
   return label[0].toLocaleUpperCase('pt-PT') + label.slice(1);
 }
 
-export function DashboardNotifications({ visible, onClose, notifications, onDismissNotice, onOpenNotification }: {
+export function DashboardNotifications({ visible, onClose, notifications, onDismissNotification, onOpenNotification }: {
   visible: boolean;
   onClose: () => void;
   notifications: DashboardNotification[];
-  onDismissNotice: (id: string) => void;
+  onDismissNotification: (id: string) => void;
   onOpenNotification: (notification: DashboardNotification) => void;
 }) {
   const styles = useStyles();
@@ -150,7 +150,7 @@ export function DashboardNotifications({ visible, onClose, notifications, onDism
                 <View key={group} style={styles.group}>
                   <Text accessibilityRole="header" style={styles.sectionTitle}>{group}</Text>
                   {items.map((item) => (
-                    <NotificationRow key={item.id} item={item} onOpen={() => onOpenNotification(item)} onDismissNotice={onDismissNotice} />
+                    <NotificationRow key={item.id} item={item} onOpen={() => onOpenNotification(item)} onDismissNotification={onDismissNotification} />
                   ))}
                 </View>
               );
@@ -169,10 +169,10 @@ export function DashboardNotifications({ visible, onClose, notifications, onDism
   );
 }
 
-function NotificationRow({ item, onOpen, onDismissNotice }: {
+function NotificationRow({ item, onOpen, onDismissNotification }: {
   item: DashboardNotification;
   onOpen: () => void;
-  onDismissNotice: (id: string) => void;
+  onDismissNotification: (id: string) => void;
 }) {
   const styles = useStyles();
   const destination = item.target.tab === 'acompanhamento'
@@ -202,11 +202,12 @@ function NotificationRow({ item, onOpen, onDismissNotice }: {
           </View>
           {item.unread ? <View style={styles.unreadDot} /> : null}
         </Pressable>
-        {item.dismissible ? (
+        {item.dismissible || !item.unread ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Dispensar aviso de vaga para ${item.title}`}
-            onPress={() => onDismissNotice(item.id)}
+            accessibilityLabel={`Apagar notificação ${item.title}`}
+            accessibilityHint="Remove esta notificação da lista"
+            onPress={() => onDismissNotification(item.id)}
             style={({ pressed }) => [styles.dismissButton, pressed && styles.dismissPressed]}
           >
             <Text style={styles.dismissText}>×</Text>

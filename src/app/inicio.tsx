@@ -35,6 +35,7 @@ export default function MainScreen() {
     target: Extract<NotificationTarget, { tab: 'acompanhamento' }>;
   } | null>(null);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
+  const [deletedNotificationIds, setDeletedNotificationIds] = useState<string[]>([]);
   const [readPersonalConversationIds, setReadPersonalConversationIds] = useState<string[]>([]);
   useFocusEffect(useCallback(() => () => setMenuOrigin(null), []));
   const [scrollPosition] = useState(() => new Animated.Value(0));
@@ -52,9 +53,11 @@ export default function MainScreen() {
     const notificationId = `message-${conversationId}`;
     setReadNotificationIds((current) => current.includes(notificationId) ? current : [...current, notificationId]);
   }, []);
-  const notifications = getDashboardNotifications(preferences.notifications, notices).map((notification) => (
-    readNotificationIds.includes(notification.id) ? { ...notification, unread: false } : notification
-  ));
+  const notifications = getDashboardNotifications(preferences.notifications, notices)
+    .filter((notification) => !deletedNotificationIds.includes(notification.id))
+    .map((notification) => (
+      readNotificationIds.includes(notification.id) ? { ...notification, unread: false } : notification
+    ));
   const indicatorPosition = useMemo(() => Animated.add(scrollPosition, scrollOffset).interpolate({
     inputRange: [0, mainTabs.length - 1],
     outputRange: [0, mainTabs.length - 1],
@@ -127,6 +130,15 @@ export default function MainScreen() {
     goTo(target.tab);
   }
 
+  function deleteNotification(notificationId: string) {
+    const notification = notifications.find((item) => item.id === notificationId);
+    if (notification?.dismissible) {
+      dismissNotice(notificationId);
+      return;
+    }
+    setDeletedNotificationIds((current) => current.includes(notificationId) ? current : [...current, notificationId]);
+  }
+
   return (
     <SafeAreaView edges={['left', 'right']} style={ui.screen}>
       <MainBackdrop activeIndex={activeIndex} pagePosition={indicatorPosition} scrollOffsets={backdropOffsets} />
@@ -192,7 +204,7 @@ export default function MainScreen() {
       {notificationsVisible && <DashboardNotifications
         visible
         notifications={notifications}
-        onDismissNotice={dismissNotice}
+        onDismissNotification={deleteNotification}
         onClose={() => setNotificationsVisible(false)}
         onOpenNotification={openNotification}
       />}

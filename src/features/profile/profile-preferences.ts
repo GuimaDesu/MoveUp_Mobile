@@ -25,9 +25,10 @@ export type AppPreferences = {
 };
 
 export const demoCustomerNumber = '0001';
+const previousDemoDisplayName = 'Tom\u00E1s Lima';
 
 export const defaultPreferences: AppPreferences = {
-  displayName: 'Tomás Lima',
+  displayName: 'Rodrigo Reidelas',
   theme: 'dark',
   notifications: { gym: true, classes: true, coaching: true },
   homeSections: defaultHomeSections,
@@ -66,7 +67,8 @@ export function readPreferences(value: string | null): AppPreferences {
   if (!value) return defaultPreferences;
 
   const saved = JSON.parse(value) as Partial<AppPreferences> | null;
-  const displayName = typeof saved?.displayName === 'string' ? normalizeDisplayName(saved.displayName) : '';
+  const savedDisplayName = typeof saved?.displayName === 'string' ? normalizeDisplayName(saved.displayName) : '';
+  const displayName = savedDisplayName === previousDemoDisplayName ? defaultPreferences.displayName : savedDisplayName;
   const notifications = saved?.notifications;
 
   return {
