@@ -2,7 +2,9 @@
 
 ## Ambiente
 
-Usa Node.js 22 LTS a partir da versão 22.13, npm e Git. Depois de clonar o repositório, corre `npm ci` na raiz. Para entrar, copia `.env.example` para `.env` e preenche apenas o URL base e a Publishable Key de um projeto autorizado. Nunca coloques Secret Key no cliente. As contas são criadas e aprovadas pelo administrador do projeto; o registo público está desativado.
+Usa Node.js 22 LTS a partir da versão 22.13, npm e Git. Depois de clonar o repositório, corre `npm ci` na raiz. A app inclui o URL e a Publishable Key do MoveUpConnect em `src/services/supabase/config.ts`, disponíveis em todas as cópias do repositório e nas compilações. As contas são criadas e aprovadas pelo administrador do projeto; o registo público está desativado.
+
+Para usar outro projeto autorizado, copia `.env.example` para `.env`, descomenta e preenche `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. A variável anterior `EXPO_PUBLIC_SUPABASE_KEY` continua a ser aceite quando a nova está ausente. Uma substituição exige os dois valores para evitar misturar projetos. O `.env` está excluído do Git. Depois de alterar os valores, recarrega completamente a app. Se o Metro já estava aberto quando criaste o `.env`, reinicia-o com `npm start -- --clear`. As compilações incluem os valores disponíveis no momento de gerar o bundle e precisam de uma nova compilação ou atualização para receber alterações.
 
 | Comando | Utilização |
 | --- | --- |

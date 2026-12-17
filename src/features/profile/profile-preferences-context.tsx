@@ -119,8 +119,9 @@ export function AppPreferencesProvider({ children, accountId, accountName }: {
   }, [queuePreferenceWrite, accountId, accountName, writeRemotePreferences]);
 
   const saveHomeSections = useCallback((homeSections: readonly HomeSection[]) => queuePreferenceWrite(async () => {
+    if (accountId) await writeRemotePreferences({ ...currentPreferences.current, homeSections });
+    // Theme and notification settings can change while the layout is saving.
     const next = { ...currentPreferences.current, homeSections };
-    if (accountId) await writeRemotePreferences(next);
     currentPreferences.current = next;
     setPreferences(next);
   }), [queuePreferenceWrite, accountId, writeRemotePreferences]);

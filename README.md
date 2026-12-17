@@ -29,6 +29,8 @@ npx expo login
 npm start
 ```
 
+A app inclui o URL e a Publishable Key do projeto MoveUpConnect em `src/services/supabase/config.ts`. Esta configuração pública acompanha todas as cópias do repositório e os bundles Android e iOS. Para usar outro projeto autorizado, copia `.env.example` para `.env`, descomenta e preenche os dois valores. As variáveis locais têm prioridade sobre a configuração incluída.
+
 Inicia sessão no Expo na primeira utilização em cada computador. `npm start` abre o túnel oficial do Expo. Lê o QR apresentado no terminal e mantém o Metro em execução. O computador e o telemóvel podem estar em redes diferentes, desde que ambos tenham Internet e acesso ao túnel. No iPhone, inicia sessão no Expo Go com a mesma conta. Consulta o [guia de desenvolvimento](docs/development.md).
 
 No PowerShell do Windows, se a política de execução bloquear os scripts do npm, usa `npm.cmd ci`, `npx.cmd expo login` e `npm.cmd start`.

@@ -5,7 +5,7 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.120.0",
-    "expo": "^58.1.2",
+    "expo": "~58.1.4",
     "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
@@ -14,7 +14,7 @@
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-navigation-bar": "~58.0.4",
-    "expo-router": "~58.1.0",
+    "expo-router": "~58.1.1",
     "expo-secure-store": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.19",
@@ -46,7 +46,7 @@
     "android": "expo start --tunnel ngrok --go --android",
     "ios": "expo start --tunnel ngrok --go --ios",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "test": "node --experimental-strip-types --experimental-test-isolation=none --test"
   },
   "private": true,
